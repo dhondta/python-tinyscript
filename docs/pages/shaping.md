@@ -1,157 +1,181 @@
 # Tool Shaping
 
+This page covers everything that shapes how a tool presents itself: its help message, banner, verbosity and logging options, and the organization of its arguments.
+
+-----
+
 ## Metadata
 
-Metadata can be defined using *dunders* (double underscore variables) at the very beginning of the script/tool and is used by Tinyscript to format the help message.
+Metadata is defined with *dunders* (double-underscore variables) at the top of the script. Tinyscript uses it to format the help message.
 
 ```python
 from tinyscript import *
 
+__script__       = "My Script"
 __author__       = "John Doe"
+__email__        = "john.doe@example.com"
+__version__      = "1.0"
+__status__       = "beta"
 __contributors__ = [
-    {'author': "James McAdams", 'email': "j.mcadams@hotmail.com"},
+    {'author': "James McAdams", 'email': "j.mcadams@example.com"},
     {'author': "h4x0r1234", 'reason': "for his kind testing"},
 ]
 __credits__      = "Thanks to Bob for his contribution"
 __copyright__    = ("John Doe Inc.", 2020, 2023)
-__description__  = "My Script"
-__email__        = "john.doe@example.com"
 __license__      = "agpl-3.0"
-__version__      = "1.0"
 __reference__    = "..."
 __source__       = "..."
 __training__     = "..."
-__examples__     = ["..."]
 __doc__          = "This tool ..."
+__examples__     = ["-v"]
 
 initialize()
 ```
 
 This gives the following help message:
 
-```sh hl_lines="2 3 4 5 6 7 8 12 19"
-$ python tool.py -h
-My Script v1.0
+```console hl_lines="2-12"
+$ python tool.py --help
+My Script 1.0 (beta)
 Author      : John Doe (john.doe@example.com)
-Contributors: James McAdams (j.mcadams@hotmail.com)
+Contributors: James McAdams (j.mcadams@example.com)
               h4x0r1234 - for his kind testing
-Credits     : Thanks to Bob for his contribution
 Copyright   : © 2020-2023 John Doe Inc.
+Credits     : Thanks to Bob for his contribution
 License     : GNU Affero General Public License v3.0
 Reference   : ...
 Source      : ...
 Training    : ...
 
-usage: tool [-h] [-v]
-
 This tool ...
 
-extra arguments:
-  -h             show usage message and exit
-  --help         show this help message and exit
-  -v, --verbose  verbose mode (default: False)
+usage: python tool.py [-h] [--help] [-v]
 
-Usage examples:
-  python tool.py ...
+extra arguments:
+  -h               show usage message and exit
+  --help           show this help message and exit
+  -v, --verbose    verbose mode (default: False)
+
+Usage example:
+  python tool.py -v
 ```
+
+The first line shows `__script__` (the script's filename when not set), `__version__` and `__status__`. The fields that follow are displayed in alphabetical order, and only when they are set.
 
 [See example here](examples/metadata.md)
 
-For more detailed information about metadata fields, see [this section](usage.html#customization).
+For the list of all metadata fields, see [Building a tool](usage.md#metadata) and the [reference](reference.md#metadata-fields).
 
 -----
 
 ## Package requirements checking
 
-(only for Python3.8+)
+The `__requires__` dunder declares the packages (and versions) the tool needs. They are checked when `initialize(...)` runs, before parsing the arguments:
 
-Required module can be added via the `__requires__` dunder in order to check for requirements before the tool starts.
-
-```python hl_lines="2 4"
+```python hl_lines="2"
 ...
-__requires__  = {'tinyscript': "1.23"}
+__requires__ = {'tinyscript': "1.23", 'requests': ">=2.32", 'numpy': "<2"}
 ...
     initialize(...)
 ...
+```
+
+A version without an operator means "at least this version". The supported operators are `<`, `<=`, `>`, `>=`, `==` and `!=`. If a requirement is not met, a `RequirementError` is raised:
+
+```console
+$ python tool.py
+[...]
+RequirementError: Bad version for module 'requests' ; should be <1.0 while actual version is 2.34.2
 ```
 
 -----
 
 ## Help message styling
 
-Help can be formatted using multiple markup languages for making the help text more user-friendly with colors and styling. This is configured by using the `__docformat__` dunder (which can also be `None`, meaning no formatting). This feature is supported by [`mdv`](https://github.com/axiros/terminal_markdown_viewer) and the theme can be tuned by using the constant `DOCFORMAT_THEME`.
+The help texts can be written in a markup language, so that the help is rendered with colors and styling in the terminal. The language is set with the `__docformat__` dunder; `None` (the default) means plain text. The rendering relies on [Rich](https://github.com/Textualize/rich).
 
-Currently, the following markup languages are supported: HTML, Markdown, RestructuredText and Textile.
+The supported values are `"md"` (Markdown), `"html"`, `"rst"` (reStructuredText) and `"textile"`.
 
-```python hl_lines="2 4"
+```python hl_lines="2"
 ...
-__docformat__ = "html"  # None|"md"|"rst"|"textile"
-...
-DOCFORMAT_THEME = "Star"
+__docformat__ = "md"
+__doc__ = """
+This tool **does** something with `code`.
+
+- item one
+- item two
+"""
 ...
 ```
 
-!!! warning "Various formats support"
-    
-    The support for HTML, RestructuredText and Textile is based on document conversion with ['pypandoc'](https://pypi.org/project/pypandoc/) to get Markdown before using [`mdv`](https://github.com/axiros/terminal_markdown_viewer). In some cases with complex format text, Pandoc can cause issues with indentation or break the layout. It is then advised to only use Markdown directly to avoid any conversion.
+!!! warning "Formats other than Markdown"
 
-!!! note "List of themes"
-    
-    Unfortunately, the documentation of [`mdv`](https://github.com/axiros/terminal_markdown_viewer) is a bit poor. However, one can find the names of the available themes in [this JSON](https://github.com/axiros/terminal_markdown_viewer/blob/master/mdv/ansi_tables.json).
+    HTML, reStructuredText and Textile are first converted to Markdown with [`pypandoc`](https://pypi.org/project/pypandoc/), which needs [Pandoc](https://pandoc.org/) to be installed. With complex texts, the conversion can break the indentation or the layout. Writing the help directly in Markdown avoids the conversion.
+
+The styles can be tuned with the `DOCFORMAT_THEME` constant, a dictionary mapping [Rich style names](https://rich.readthedocs.io/en/stable/style.html) (e.g. `markdown.h1`, `markdown.strong`, `markdown.code`) to the keyword arguments of [`rich.style.Style`](https://rich.readthedocs.io/en/stable/reference/style.html):
+
+```python
+DOCFORMAT_THEME = {
+    'markdown.h1':     {'color': "blue", 'bold': True},
+    'markdown.strong': {'color': "red", 'bold': True},
+}
+```
 
 -----
 
 ## Script banner
 
-Displaying a banner can be achieved in two ways:
+A banner made of ASCII art can be displayed when the tool starts, in two ways:
 
-- by passing a keyword argument `add_banner=True` ; in this case, a random font is used
+- by passing `add_banner=True` to `initialize(...)`, in which case a random font is used:
 
-```python hl_lines="3"
-    ...
+    ```python hl_lines="2"
     initialize(...
                add_banner=True,
                ...)
-    ...
-```
+    ```
 
-- by defining the `BANNER_FONT` constant
+- by defining the `BANNER_FONT` constant with a font name.
 
-The `BANNER_STYLE` constant also allows to style the banner with the following properties:
+The banner text is the script's name without its extension, unless the `__banner__` dunder is set. It can also come from an argument: `BANNER_ARG` holds the destination name of the argument whose value is to be displayed.
 
-- `adjust`: can be `left` | `center` | `right` ; by default, the banner is centered
-- `bgcolor`: determines the background color
-- `fgcolor`: determines the foreground color
+The `BANNER_STYLE` constant styles the banner with the following properties:
+
+- `adjust`: `left`, `center` or `right` (centered by default);
+- `bgcolor`: the background color;
+- `fgcolor`: the foreground color.
 
 ```python hl_lines="2 3"
 ...
-BANNER_FONT = "roman"
-BANNER_STYLE = {'adjust': "right", 'fgcolor': "blue"}
+BANNER_FONT = "standard"
+BANNER_STYLE = {'adjust': "left", 'fgcolor': "blue"}
 ...
 ```
+
+The banner relies on [`asciistuff`](https://github.com/dhondta/python-asciistuff), which is only imported when a banner is displayed.
 
 -----
 
 ## Multi-level debugging
 
-This is achieved by passing a keyword argument `multi_level_debug=[boolean]` to `initialize(...)`.
+This is enabled by passing `multi_level_debug=True` to `initialize(...)`.
 
-```python hl_lines="3"
-    ...
-    initialize(...
-              multi_level_debug=True,
-              ...)
-    ...
+```python hl_lines="2"
+initialize(...
+           multi_level_debug=True,
+           ...)
 ```
 
-This modifies the classical `-v`/`--verbose` option to `-v`/`-vv`/`-vvv`.
+This replaces the `-v`/`--verbose` flag with a counter: `-v`, `-vv` or `-vvv`.
 
 !!! note "Debug levels"
 
-    - '': `logging.ERROR`
-    - `-v`: `logging.WARNING`
-    - `-vv`: `logging.INFO`
-    - `-vvv`: `logging.DEBUG`
+    **Option** | **Without `multi_level_debug`** | **With `multi_level_debug`**
+    --- | --- | ---
+    (none) | `logging.INFO` | `logging.ERROR`
+    `-v` | `logging.DEBUG` | `logging.WARNING`
+    `-vv` | | `logging.INFO`
+    `-vvv` | | `logging.DEBUG`
 
 [See example here](examples/multi-level-debug.md)
 
@@ -159,48 +183,65 @@ This modifies the classical `-v`/`--verbose` option to `-v`/`-vv`/`-vvv`.
 
 ## Extended logging options
 
-This is achieved by passing a keyword argument `ext_logging=[boolean]` to `initialize(...)`.
+This is enabled by passing `ext_logging=True` to `initialize(...)`.
 
-```python hl_lines="3"
-    ...
-    initialize(...
-              ext_logging=True,
-              ...)
-    ...
+```python hl_lines="2"
+initialize(...
+           ext_logging=True,
+           ...)
 ```
 
-This adds multiple options:
+This adds the following options:
 
-- `-f`, `--logfile`: This sets the log filename for saving logging messages.
-- `-r`, `--relative`: This sets the log timestamps to the time relative to the start of the execution.
-- `-s`, `--syslog`: This allows to save the log messages to `/var/log/syslog` (Linux only).
+- `-f`, `--logfile`: also saves the log messages to the given file;
+- `-r`, `--relative`: displays the log timestamps relative to the start of the execution;
+- `-s`, `--syslog`: also sends the log messages to `/var/log/syslog` (Linux only).
+
+-----
+
+## Log message format
+
+The format of the log messages is set by two constants, applied by `initialize(...)`:
+
+**Constant** | **Default**
+--- | ---
+`LOG_FORMAT` | `"%(asctime)s [%(levelname)s] %(message)s"`
+`DATE_FORMAT` | `"%H:%M:%S"`
+`TIME_MILLISECONDS` | `False` (set to `True` to append milliseconds to the time)
+
+```python
+LOG_FORMAT  = "%(asctime)s %(levelname)-8s %(message)s"
+DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
+```
+
+See the [`logging` documentation](https://docs.python.org/3/library/logging.html#logrecord-attributes) for the available attributes.
 
 -----
 
 ## Multi-level help
 
-This is achieved by setting the `__details__` metadata at the beginning of the script.
+This is enabled by setting the `__details__` dunder: a list of extra help texts.
 
 ```python hl_lines="2 3 4 5"
-    ...
-    __details__ = [
-    """Extra documentation, displayed when using -hh. """,
-    """Other extra documentation, displayed when using -hhh. """
-    ]
-    ...
-    initialize(...)
-    ...
+...
+__details__ = [
+    """Extra documentation, displayed with -hh.""",
+    """Other extra documentation, displayed with -hhh.""",
+]
+...
+initialize(...)
+...
 ```
 
-This modifies the classical `-h`/`--help` option to `-h`/`-hh`/`-hhh`.
+This replaces the help options with a counter: `-h`, `-hh` or `-hhh`.
 
 !!! note "Help levels"
 
-    - `-h`: classical help message
-    - `-hh`: classical help message + first string in __details__ list
-    - `-hhh`: classical help message + first and second strings in __details__ list
-    
-    Note: Strings beyond the two first elements of `__details__` are not handled by purpose.
+    - `-h`: the full help message;
+    - `-hh`: the full help message and the first string of `__details__`;
+    - `-hhh`: the full help message and the first two strings of `__details__`.
+
+    Strings beyond the first two are ignored on purpose. When `__details__` is set, there is no `--help` option and [short/long help](#shortlong-help) does not apply.
 
 [See example here](examples/multi-level-help.md)
 
@@ -208,23 +249,37 @@ This modifies the classical `-h`/`--help` option to `-h`/`-hh`/`-hhh`.
 
 ## Short/Long help
 
-This is enabled by the `short_long_help` parameter of `initialize(...)` and is set to `True` by default.
+This is controlled by the `short_long_help` parameter of `initialize(...)`, which is `True` by default.
 
-```python hl_lines="3"
-...
+```python hl_lines="2"
 initialize(...
-          short_long_help=False,
-          ...)
-...
+           short_long_help=False,
+           ...)
 ```
 
-When set to `True`, `-h` only displays usage information and `--help` shows the full help message. If `False`, `-h` and `--help` both displays the full help message.
+When `True`, `-h` only displays the usage line and `--help` shows the full help message. When `False`, `-h` and `--help` both display the full help message.
+
+-----
+
+## Argument notes
+
+The `note` keyword argument of `add_argument` adds a line starting with `NB:` under the help of the argument:
+
+```python
+parser.add_argument("-r", "--read-config", help="read args from a config file", note="this overrides other arguments")
+```
+
+```console
+  -r INI, --read-config INI
+                        read args from a config file (default: None)
+                         NB: this overrides other arguments
+```
 
 -----
 
 ## Argument groups ordering
 
-Groups can be ordered by using the `after` and `before` keyword-arguments in `add_argument_group`.
+Groups can be ordered with the `after` and `before` keyword arguments of `add_argument_group`. Calling `add_argument_group` with the title of an existing group returns that group.
 
 ```python hl_lines="2"
 ...
@@ -236,8 +291,7 @@ parser.add_argument_group("custom arguments", before="extra arguments")
 
 ## Subparser choices sorted per category
 
-When defining subparsers under the main parser, it is possible to use the "`category`" keyword to set a category to get the subparser sorted in. This allows, when there are lots of choices, to sort them and enhance readability of the help message.
-
+When defining subparsers, the `category` keyword argument of `add_parser` sorts the commands into categories. With many commands, this makes the help message easier to read.
 
 ```python hl_lines="3 4"
 ...
@@ -248,17 +302,21 @@ initialize()
 ...
 ```
 
-This examples will yield a help message that proposes "`CMD`", the *command to be executed*, with *category1* holding *command1* and *category2* holding *command2*.
+This example yields a help message that proposes `CMD`, the *command to be executed*, with *category1* holding *command1* and *category2* holding *command2*.
+
+!!! tip "Limiting the examples per command"
+
+    With many subcommands, the examples list can become long. Setting `__example_limit__` to a non-zero integer keeps only one random example per command. As a dictionary, it enables this per parser, keyed by the parser name (`main` for the main parser) or the subparsers' destination (e.g. `{'main': 1}`).
 
 -----
 
 ## Automatic Bash auto-completion with `argcomplete`
 
-Using the related option, auto-completion can be enabled using `argcomplete`. This only applies `argcomplete.autocomplete` to the parser once initialized with the `initialize(...)` function, meaning that setting up the script and the Bash console accordingly is required as documented on [the README of `argcomplete´](https://github.com/kislyuk/argcomplete).
+With `autocomplete=True`, `initialize(...)` applies [`argcomplete.autocomplete`](https://github.com/kislyuk/argcomplete) to the parser. The script and the shell still need to be set up as described in [`argcomplete`'s README](https://github.com/kislyuk/argcomplete).
 
 In Bash:
 
-```session
+```console
 $ activate-global-python-argcomplete --user
 ```
 
@@ -274,12 +332,11 @@ initialize(autocomplete=True)
 ```
 
 !!! note "`PATH`"
-    
-    `test.py` needs to be in a folder registered in the `PATH` environment variable.
+
+    `test.py` needs to be in a folder listed in the `PATH` environment variable.
 
 In Bash:
 
-```session
+```console
 $ eval "$(register-python-argcomplete test.py)"
 ```
-

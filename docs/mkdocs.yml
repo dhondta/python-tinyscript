@@ -1,18 +1,27 @@
 site_author: dhondta
-site_name: "Tinyscript - Devkit for quickly building CLI tools with Python"
+site_name: Tinyscript - Devkit for quickly building CLI tools with Python
+site_description: Python development kit for writing short, simple and nice-looking command-line tools
+site_url: https://python-tinyscript.readthedocs.io
 repo_url: https://github.com/dhondta/python-tinyscript
+edit_uri: edit/main/docs/pages/
 copyright: Copyright &copy; 2017-2026 Alexandre D'Hondt
 docs_dir: pages
 nav:
-  - Introduction: index.md
-  - Internals: internals.md
-  - 'Enhanced modules': enhancements.md
-  - 'Tool shaping': shaping.md
-  - 'Report generation': reporting.md
-  - 'Utility features': utility.md
-  - Helpers: helpers.md
-  - Usage: usage.md
-  - 'Scripts management': tsm.md
+  - Home: index.md
+  - 'Getting started':
+    - Installation: installation.md
+    - 'Quick start': quickstart.md
+    - 'Building a tool': usage.md
+  - 'User guide':
+    - 'Tool shaping': shaping.md
+    - 'Utility features': utility.md
+    - 'Report generation': reporting.md
+    - 'Enhanced modules': enhancements.md
+    - Helpers: helpers.md
+    - Reference: reference.md
+  - 'Command-line tools':
+    - 'Tiny Scripts Manager (tsm)': cli/tsm.md
+  - 'How it works': internals.md
   - Examples:
     - 'Simple script': examples/simple-script.md
     - 'Simple tool': examples/simple-tool.md
@@ -25,15 +34,13 @@ nav:
     - 'Timing execution': examples/timing.md
     - 'Hotkeys': examples/hotkeys.md
   - 'Real-life examples':
+    - 'Script gallery': examples-rl/gallery.md
     - 'AppmemDumper': examples-rl/appmemdumper.md
     - 'Bots Scheduler': examples-rl/bots-scheduler.md
     - 'Malicious Macro Tester': examples-rl/malicious-macro-tester.md
     - 'Recursive Compression': examples-rl/recursive-compression.md
     - 'Solitaire Cipher': examples-rl/solitaire-cipher.md
-extra_css:
-  - css/extra.css
-plugins:
-  - search
+  - Contributing: contributing.md
 extra:
   generator: false
   social:
@@ -51,20 +58,32 @@ extra:
       name: Alex on Twitter
 theme:
   name: material
+  logo: img/logo.png
+  favicon: img/icon.png
   palette:
     - scheme: default
       toggle:
-        icon: material/brightness-7 
+        icon: material/brightness-7
         name: Switch to dark mode
     - scheme: slate
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
-  logo: img/logo.png
-  favicon: img/icon.png
+  features:
+    - content.code.copy
+    - navigation.top
+    - toc.follow
+use_directory_urls: false
 markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - tables
   - toc:
       permalink: true
-  - admonition
-  - pymdownx.details
-  - pymdownx.superfences
+extra_css:
+  - css/extra.css

@@ -32,46 +32,53 @@ if __name__ == '__main__':
 
 While sparing lines of code due to not redefining a complete argument parser, Tinyscript uses a pre-defined help formatting based on metadata, making very easy to build a well-formatted script/tool in only a few lines of code.
 
-Here is an example of help output:
+Here is an example of help output, for a tool with an author, an email address, a version, a description and an example:
 
-```sh
-$ python tool.py -h
-usage: tool [-h] [-v]
-
-Tool v1.0
+```console
+$ python tool.py --help
+tool.py 1.0
 Author: John Doe (john.doe@example.com)
-Reference: ...
-Source: ...
-Training: ...
 
 This tool ...
 
-optional arguments:
-  -h             show usage message and exit
-  --help         show this help message and exit
-  -v, --verbose  verbose mode (default: False)
+usage: python tool.py [-h] [--help] [-v]
 
-Usage examples:
+extra arguments:
+  -h               show usage message and exit
+  --help           show this help message and exit
+  -v, --verbose    verbose mode (default: False)
+
+Usage example:
   python tool.py ...
 ```
 
+The metadata and the description come first, then the usage line, the arguments grouped by section (the tool's own arguments, then `extra arguments` and the groups of the enabled features), and the examples.
+
 !!! note "Short/long help"
     
-    The default behavior of help options is that "`-h`" only gives usage information while "`--help`" provides the full help message. This can be disabled using a parameter, see [this section of the documentation](shaping.html#shortlong-help).
+    The default behavior of help options is that "`-h`" only gives usage information while "`--help`" provides the full help message. This can be disabled using a parameter, see [this section of the documentation](shaping.md#shortlong-help).
 
 -----
 
 ## Customizable initialization
 
-This is achieved by passing arguments to `initialize(...)`.
+`initialize(...)` is the single entry point of the features. When called, it:
 
-Various [shaping](shaping.md) and [utility](utility.md) features are handled by this initialization and are explained in the related sections of this documentation.
+1. finds the tool's global scope by walking up the call stack, so that it can read the metadata and constants and inject `args`, `parser`, `logger` and the feature objects;
+2. checks the `__requires__` packages;
+3. builds the real parser by replaying the calls recorded by the proxy parser, then adds the options of the enabled features;
+4. parses the command line (or performs the `noargs_action` when there is no argument);
+5. restarts the script with `sudo` if requested and needed;
+6. configures the logger, the features and the hotkeys, and displays the banner;
+7. registers an `atexit` handler for the [exit handlers and post-actions](utility.md#customizable-exit-handlers).
+
+Its parameters are listed in the [reference](reference.md#initialize) and explained in [Tool shaping](shaping.md) and [Utility features](utility.md).
 
 -----
 
 ## Pre-configured colored logger
 
-Tinyscript pre-configures a logger using the [`logging`](https://docs.python.org/3/howto/logging-cookbook.html) and [`coloredlogs`](https://github.com/xolox/python-coloredlogs) modules, immediately accessible in the global scope when `initialize` has been executed. If required, the logging format can be redefined.
+Tinyscript preconfigures a logger using the [`logging`](https://docs.python.org/3/howto/logging-cookbook.html) and [`coloredlogs`](https://github.com/xolox/python-coloredlogs) modules, immediately accessible in the global scope when `initialize` has been executed. If required, the logging format can be redefined.
 
 Normal script :
 
@@ -96,94 +103,67 @@ if __name__ == '__main__':
     initialize()  # the logger is then reconfigured with the new formats
 ```
 
+Besides the standard levels, the logger has custom levels, each with its own color:
+
+**Level** | **Value** | **Method**
+--- | --- | ---
+`DETAIL` | 5 | `logger.detail(...)`, below `DEBUG`
+`INTERACT` | 100 | `logger.interact(...)`, used by the interaction feature
+`STEP` | 101 | `logger.step(...)`, used by the stepping feature
+`TIME` | 102 | `logger.time(...)`, used by the timing feature
+`SUCCESS` | 103 | `logger.success(...)`
+`FAILURE` | 104 | `logger.failure(...)`
+
+Their values are above `CRITICAL` (except `DETAIL`), so they are always displayed. More levels can be added with `logging.addLogLevel` (see [`logging` enhancements](enhancements.md#logging)). The format is described in [Tool shaping](shaping.md#log-message-format).
+
 -----
 
 ## Advanced option clash resolution
 
-When a developer writes a script/tool relying on Tyniscript, every argument or option defined will precede the default arguments, e.g. `-h` or `--help`. Tinyscript will then add these after the developer-defined ones, then using `argparse`'s conflict resolution first trying with full option strings (e.g. `-v` and `--verbose`), then with the long option string only (`--verbose`). If a name collision occurs, some of the pre-defined arguments use prefixes or suffixes to resolve it so that they can still be parsed. The following lists give the mappings between pre-defined default option names and their resolved names if a collision occurs.
+The arguments defined by the tool are added to the parser before the options of the features (`-h`, `--help`, `-v`, `--step`, ...), so they always take precedence. Each feature's option is then added with `argparse`'s conflict detection:
 
+1. first with all its option strings (e.g. `-v` and `--verbose`);
+2. on a clash, without the short option string (`--verbose`);
+3. if the long option string clashes too, with a prefix or a suffix (e.g. `--verbose-mode`), when the option has one; otherwise, the option is dropped.
 
-List of "*extra*" arguments and options:
-
-**Option strings** | **Description** | **If strings clash**
---- | --- | ---
-`--demo` | start a demo of a random example | `--play-demo`
-`-h`, `--help` | show the help message | `--show-help`
-`--step` | stepping mode | `--step-mode`
-`--version` | show program's version number `__version__` | `--show-version`
-`-v`, `--verbose` | verbose mode | `--verbose-mode`
-`-w`, `--wizard` | start a wizard | `--start-wizard`
-
-List of "*interaction*" arguments and options:
-
-**Option strings** | **Description** | **If strings clash**
---- | --- | ---
-`--interact` | interaction mode | `--interact-mode`
-`--host` | remote interacting host | `--remote-host`
-`--port` | remote interacting host | `--remote-port`
-
-List of "*timing*" arguments and options:
-
-**Option strings** | **Description** | **If strings clash**
---- | --- | ---
-`--stats` | time statistics display (at end) | `--time-stats`
-`--timings` | timing display mode | `--timings-mode`
-
-List of "*report*" arguments and options:
-
-**Option strings** | **Description** | **If strings clash**
---- | --- | ---
-`--output` | report output format | `--report-output`
-`--title` | report title | `--report-title`
-`--css` | report stylesheet file | `--report-css`
-`--theme` | report stylesheet theme (overridden by `--css`) | `--report-theme`
-`--filename` | report filename | `--report-filename`
+The renamed options are recorded, so that the features still find their values in `args`. The [reference](reference.md#extra-options) gives the renaming of every option.
 
 -----
 
 ## Pre-imports
 
-Some common built-in or popular modules are preimported. Some others are enhanced to provide additional features. This can be inspected using the `__imports__` dunder.
+Common standard and popular modules are preimported by the star import, and some of them are enhanced with additional features. The `__imports__` dunder lists them:
 
-```sh
-$ python
-[...]
+```pycon
 >>> from tinyscript import *
 >>> pprint(__imports__)
 {'bad': [],
- 'enhanced': ['code', 'codecs', 'hashlib', 'logging', 'virtualenv'],
- 'optional': ['bs4', 'fs', 'numpy', 'pandas', 'requests'],
- 'standard': ['argparse',
-              'ast',
-              'base64',
-              'binascii',
-              'codecs',
-              'collections',
-              'configparser',
-              'ctypes',
-              'fileinput',
-              'itertools',
-              'os',
-              'random',
-              're',
-              'shlex',
-              'shutil',
-              'signal',
-              'string',
-              'struct',
-              'subprocess',
-              'sys',
-              'time',
-              'types']}
+ 'enhanced': {'code': 'codep',
+              'functools': 'ftools',
+              'getpass': 'pswd',
+              'hashlib': 'hash',
+              'inspect': 'inspectp',
+              'itertools': 'itools',
+              'json': 'jsonp',
+              'logging': 'log',
+              'random': 'rand',
+              're': 'regex',
+              'string': 'stringp',
+              'virtualenv': 'venv'},
+ 'optional': ['bs4', 'fs', 'loremipsum', 'requests'],
+ 'standard': ['argparse', 'ast', 'base64', 'binascii', 'codext', 'collections', 'colorful', 'configparser',
+              'ctypes', 'fileinput', 'os', 'platform', 'shlex', 'shutil', 'signal', 'string', 'struct',
+              'subprocess', 'sys', 'time', 'types', 'uuid']}
 ```
 
-In a script/tool, all these modules are preimported within the global namespace using the line `from tinyscript import *`.
+- `standard`: modules imported in the global namespace by `from tinyscript import *`;
+- `enhanced`: native modules extended with additional functions (the values are the names of Tinyscript's extension modules), described in [Enhanced modules](enhancements.md);
+- `optional`: modules imported only if they are installed;
+- `bad`: modules that failed to load.
 
-Modules can be loaded within a script/tool using the `load(module, optional)` function. If setting `optional` to `False` (the default) and the module does not exist, the name will be appended to the `__imports__['bad']` list.
+Most modules are loaded **lazily**: they are only really imported when first used, which keeps the star import fast.
 
-Modules can also be reloaded using `reload` (this of `importlib` for Python 3, and the native one in Python 2 as it does not exist in `importlib` for Python 2).
-
-The modules in the `__imports__['enhanced']` list are the native ones enhanced with additional features. These are enumerated in the [enhancements](enhancements.md) section.
+Other modules can be loaded with `load(module, tsmodule=None, optional=False, lazy=True)`: it imports `module` into the global namespace (lazily by default). If it cannot be imported and `optional` is `False`, its name is appended to `__imports__['bad']`. `reload` (from `importlib`) and `import_module` are also available.
 
 -----
 

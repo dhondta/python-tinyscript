@@ -40,7 +40,7 @@ A context manager is also available:
     - `entropy`: the minimum number of entropy bits required (defaults to `32`)
     - `length`: a 2-tuple with the minimum and maximum lengths (defaults to `(8, 40)`)
     - `required`: the required characters set, defined like the `allowed` set, cannot contain a mask modifier that is not in the `allowed` set (defaults to `?l?L?d`)
-    - `rules`: set of string modification rules, as of [defined here](helpers.html#useful-general-purpose-functions)
+    - `rules`: set of string modification rules, as of [defined here](helpers.md#useful-general-purpose-functions)
     - `wordlists`: a dictionary of wordlists with keys being the filenames and their values being the lists of potential locations where they can be found (defaults to `{'password.lst': ["./", "~/"], 'rockyou.txt': ["./", "~/"]}`)
 
 !!! note "Password policy mask groups"

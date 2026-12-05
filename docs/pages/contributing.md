@@ -1,0 +1,97 @@
+# Contributing
+
+Contributions are welcome: bug reports, feature ideas, documentation improvements and pull requests. Please use the [GitHub repository](https://github.com/dhondta/python-tinyscript).
+
+-----
+
+## Reporting issues
+
+Open an [issue](https://github.com/dhondta/python-tinyscript/issues) with:
+
+- the Tinyscript version (`python -c "from tinyscript import *; print(ts.__version__)"`), the Python version and the OS;
+- a minimal script that reproduces the problem, and the command line used;
+- the full output, including the traceback.
+
+-----
+
+## Development setup
+
+```sh
+git clone https://github.com/dhondta/python-tinyscript.git
+cd python-tinyscript
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e .
+pip install pytest pytest-cov
+```
+
+Some tests need system dependencies, e.g. Pandoc for the help formatting (see [Installation](installation.md#system-dependencies)).
+
+The code lives under `src/tinyscript/`:
+
+**Path** | **Content**
+--- | ---
+`__init__.py` | the star import: gathers the features, helpers, parser and preimports
+`parser.py` | `initialize(...)` and the proxy parser
+`argreparse.py` | the customized `ArgumentParser`, help formatting and option clash handling
+`features/` | the features enabled by `initialize(...)` (logging, stepping, timing, progress, interaction, notifications, hotkeys, signal handlers)
+`helpers/` | the helpers attached to `ts`
+`preimports/` | the list of preimported modules and the [enhanced modules](enhancements.md)
+`report/` | the [report](reporting.md) classes
+`template.py` | the script template used by `tsm new`
+`__main__.py` | the [`tsm`](cli/tsm.md) command
+
+See [How it works](internals.md) for the mechanisms behind the star import and `initialize(...)`.
+
+-----
+
+## Running the tests
+
+The tests are under `tests/`, with one file per module (e.g. `test_helpers_path.py`):
+
+```sh
+pytest
+pytest --cov=tinyscript
+pytest tests/test_helpers_path.py -k "test_path"
+```
+
+The test settings (`pythonpath = src`, warning filters) and the coverage settings are in the configuration files at the root of the repository.
+
+-----
+
+## Building the documentation
+
+The documentation is an [MkDocs](https://www.mkdocs.org/) site with the Material theme, built by [Read the Docs](https://python-tinyscript.readthedocs.io). The pages are under `docs/pages/` and the configuration in `docs/mkdocs.yml`.
+
+```sh
+pip install -r docs/requirements.txt
+mkdocs serve -f docs/mkdocs.yml            # live preview on http://127.0.0.1:8000
+mkdocs build --strict -f docs/mkdocs.yml   # fails on broken links
+```
+
+When adding a feature or a helper, please document it on the relevant page (and in the [reference](reference.md) for a new `initialize(...)` parameter, metadata field or constant).
+
+-----
+
+## Continuous integration
+
+The GitHub Actions workflow `.github/workflows/python-package.yml` runs on every push and pull request to `main`:
+
+- **build**: installs the package and runs the tests with coverage on Ubuntu, for each supported Python version (3.10 to 3.13);
+- **coverage**: on pushes to `main`, makes the coverage badge from the Python 3.13 test run and pushes it, alone, to the `coverage-badge` branch (the workflow never commits to `main`);
+- **deploy**: on pushes to `main`, builds the package and publishes it to [PyPI](https://pypi.org/project/tinyscript/) when the version in `src/tinyscript/VERSION.txt` is not on PyPI yet.
+
+-----
+
+## Pull requests
+
+1. Fork the repository and create a branch from `main`.
+2. Add tests for the change, and make sure `pytest` passes.
+3. Update the documentation, and check it with `mkdocs build --strict`.
+4. Open a pull request describing the change and its motivation.
+
+-----
+
+## Security
+
+Please do not report security vulnerabilities in public issues. Use GitHub's [private vulnerability reporting](https://github.com/dhondta/python-tinyscript/security/advisories/new) instead (the repository's *Security* tab, then *Report a vulnerability*). Only the latest release is supported with security fixes.

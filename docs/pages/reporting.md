@@ -1,83 +1,154 @@
 # Report Generation
 
+Tinyscript models a report as a list of elements (titles, paragraphs, tables, lists, code blocks, images, ...) that can be rendered to many formats from the same object.
+
+The report classes live in `tinyscript.report`. They are not part of the star import, because they rely on [WeasyPrint](https://weasyprint.org/), which is slow to import:
+
+```python
+from tinyscript.report import *
+```
+
+When a tool uses `initialize(report_func=...)`, Tinyscript imports them into the tool's global scope (see [easy reporting](utility.md#easy-reporting)).
+
+-----
+
 ## `Report` Class
 
-The `Report` class is aimed to model a report document in an object-oriented fashion. It is a subclass of `list`, hence exposing the same methods. It also manages report elements' names for distinguishing elements in some particular output formats.
+`Report` is a subclass of `list` that holds report elements and names them, so that they can be told apart in some output formats.
 
 ```python
 from tinyscript.report import *
 
-r = Report()
+r = Report(Title("My report"), filename="my-report")
 r.append(Text("test"))
-r.append(List("item1", "item2", name="mylist")
+r.append(List("item1", "item2", name="mylist"))
+print(r.md())
 ```
+
+Its constructor takes the elements as positional arguments and the following options:
+
+**Option** | **Default** | **Description**
+--- | --- | ---
+`filename` | `"report"` | base name of the output file (the extension is added by the output method)
+`title` | `None` | report title
+`theme` | `"default"` | PDF stylesheet theme, among the CSS files shipped in `tinyscript/report/` (see the `themes` property)
+`css` | the theme's CSS file | path to a custom PDF stylesheet; a `ValueError` is raised if it does not exist
+`size` | `"a4 portrait"` | PDF page size (CSS `@page` syntax)
+`margins` | `"10.0mm 20.0mm 20.0mm 20.0mm"` | PDF page margins (CSS syntax)
 
 !!! note "Free text"
 
-    Note that free text can also be used. In this case, it will be handled as a `Text` element instance.
+    Plain strings can be used as elements: they are turned into `Text` elements.
 
-New elements can be:
-    - Appended: `report.append(*elements)` ; note that, on the contrary of `list.append`, it can take multiple inputs.
-    - Prepended: `report.prepend(*elements)`.
-    - Inserted at position: `report.insert(integer, element)`.
-    - Extending the report: `report.extend(list_of_elements)`.
+Like a `list`, it supports:
+
+- `append(*elements)`: unlike `list.append`, it takes several elements at once;
+- `prepend(*elements)`: inserts elements at the beginning;
+- `insert(index, element)`;
+- `extend(list_of_elements)`;
+- `copy()` and `clear()`;
+- `count(element_class)`: counts the elements of a class, given its name in lowercase (e.g. `r.count("text")`); `counts()` returns all counts;
+- `index(name)`: returns the position of an element given its name.
 
 !!! note "Header and footer"
-    
-    The `Header` and `Footer` elements can be added only once. Any additional instance is ignored.
 
-And just like with the `list`, we can also `copy()` or `clear()` a `Report` instance. The `count` methods uses the element class name in lowercase to provide the counts of a type of elements.
+    The `Header` and `Footer` elements can be added only once. Any additional instance is ignored.
 
 -----
 
-## Report Objects
-
-Multiple report elements can be defined:
+## Report elements
 
 **Class** | **HTML tag** | **Description**
 --- | --- | ---
-`Blockquote(c)` | `blockquote` | Quoted text block, taking 1 argument: the [c]ontent
-`Code(c)` | `pre` | Code block, taking 1 argument: the [c]ode
-`Data(d)` |  | Data [d]ictionary ; its HTML is generated using [json2html](https://pypi.org/project/json2html/)
-`Footer(l,c,r)` |  | Footer text for displaying on every page, split into 3 sections: [l]eft, [c]enter and [r]ight ; center's default is the page numbering (format: `#page/#pages`)
-`Header(l,c,r)` |  | Header text for displaying on every page, split into 3 sections: [l]eft, [c]enter and [r]ight
-`Image(s,d,w,h)` | `img` | Image reference, taking up to 4 arguments: the [s]ource and optionally a [d]escription, the [w]idth and the [h]eight
-`List(*i)` | `ol`, `ul` | List of [i]tems that can be ordered or not
-`Table(d,ch,rh,cf)` | `table` | Table with column and row headers, taking 3 arguments : a list of rows as the [d]ata, a list of [c]olumn [h]eaders, a list of [r]ow [h]eaders and a list of [c]olumn [f]ooters
-`Text(c,t)` | `p` | Text paragraph, takin 1 argument : the [c]ontent to be displayed as a paragraph or any user-defined [t]ag
-`Title(t)` | `h1` | Big bold title line, taking 1 argument : title's [t]ext
-`Section(t)` | `h2` | Bold section title line, taking 1 argument : section title's [t]ext
-`Subsection(t)` | `h3` | Bold section title line, taking 1 argument : subsection title's [t]ext
+`Title(title, tag="h1")` | `h1` | big bold title line
+`Section(title, tag="h2")` | `h2` | section title
+`Subsection(title, tag="h3")` | `h3` | subsection title
+`Subsubsection(title, tag="h4")` | `h4` | sub-subsection title
+`Subsubsubsection(title, tag="h5")` | `h5` | sub-sub-subsection title
+`Text(content, tag="p")` | `p` | text paragraph, or any other tag given with `tag`
+`Blockquote(content)` | `blockquote` | quoted text block
+`Code(code, language=None, hl_lines=None, line_numbers=False)` | `pre` | code block, with optional syntax highlighting, highlighted lines and line numbers
+`List(*items, ordered=False)` | `ul`, `ol` | list of items (a single list argument is accepted as well)
+`Table(data, column_headers="indices", row_headers=None, column_footers=None, title=None, flt_fmt="%.2g")` | `table` | table built from a list of rows; `"indices"` generates numeric headers, `None` disables them; floats are formatted with `flt_fmt`
+`Data(data)` | | dictionary of data; its HTML is generated with [`json2html`](https://pypi.org/project/json2html/)
+`Image(source, title=None, alt=None, width=None, height=None)` | `img` | image reference
+`Rule()` | `hr` | horizontal rule
+`Header(left="", center="", right="")` | | text displayed at the top of every PDF page, in three parts
+`Footer(left="", center="", right="")` | | text displayed at the bottom of every PDF page, in three parts; `center` defaults to the page numbering (`page/pages`)
 
 !!! note "Styling"
-    
-    All these elements can have the following styling keyword-arguments:
-    
-    - `size`: font size ; defaults to `12`
-    - `color`: font color ; defaults to "`black`"
-    - `style`: font style attribute (`bold`, `italic`, ...) ; default to "`normal`"
-    
-    Note that the aforementioned default values do not apply for particular size-dependent elements (e.g. `h1`, `h2`, ...) but using the size can still be forced by using the related keyword-argument.
 
-!!! note "Element naming convention and assignment"
-    
-    Elements are named by default with their class name. Any single instance will have its element class name as its own name. If multiple instances of a class exist, the name is `class-id`, with the `id` being the index (starting at 1) of the element occurrence for this class. E.g. a report with 3 `Text` elements will have names, in the order of insertion, "`text-1`", "`text-2`" and "`text-3`". If this report has only 1 `List` element, this will be named "`list`" by default.
-    
-    This default behavior can of course be avoided by stating the name in the keyword-arguments of element's initialization. In this case, any other element from the same class initialized without a name will still have its name generated with its `id`. E.g. a report with 2 `Text` elements whose one with the name `mytable` will have its text elements named "`mytable`" and "`text-2`".
+    All elements accept the following styling keyword arguments, used in the HTML and PDF outputs:
+
+    - `size`: font size, in pixels;
+    - `color`: font color;
+    - `style`: font style (`normal`, `italic`, ...).
+
+    Some elements have their own defaults (e.g. `Code` is grey with size 10, `Header` and `Footer` use size 9).
+
+!!! note "Element naming"
+
+    Each element gets a name, used as its key in the JSON, YAML and XML outputs. By default, it is the class name in lowercase. When a report holds several elements of the same class, they are numbered by order of insertion: a report with 2 `Text` elements and 1 `List` names them `text-1`, `text-2` and `list`.
+
+    The name can be set explicitly with the `name` keyword argument. Elements of the same class without an explicit name are still numbered: in a report with `Text("...", name="intro")` and `Text("...")`, the second one is named `text-2`.
+
+```pycon
+>>> from tinyscript.report import *
+>>> r = Report(Title("T"), Text("a"), Text("b"), List("x", "y"), Table([[1, 2]], column_headers=["a", "b"]))
+>>> [p.name for p in r]
+['title', 'text-1', 'text-2', 'list', 'table']
+```
 
 -----
 
 ## Output formats
 
-The `Report` class aims to model a report for generating it to multiple common formats such as HTML or XML. The following formats are available:
+Each output format is a method of `Report`:
 
-- `csv`: this gathers all the data from `List` and `Table` elements to aggregate these into a single CSV.
-- `html`: this generates the HTML version of the report.
-- `json`: this collects all the data from the elements, by default in the form `{name: data}`, and `Data`'s `data` attribute (which is already in the JSON format).
-- `md`: this generates the Markdown version of the report.
-- `pdf` (only works with Python 3): this generates the PDF output of the report object with the filename set at `Report`'s object initialization or with its `filename` attribute (note that "`.pdf`" is appended by the output method).
-- `xml`: this generates the XML version of the report, representing the data by using elements' names like with the `json` output format.
+**Method** | **Output**
+--- | ---
+`csv()` | the data of the `List` and `Table` elements, as CSV blocks
+`html(indent=4)` | an HTML document
+`json(indent=2, orient="split", data_only=False)` | a dictionary `{name: data}` of all elements (or only `Data`, `List` and `Table` with `data_only=True`)
+`md()` | Markdown
+`pdf()` | a PDF file named after `filename`, rendered with WeasyPrint from the HTML output and the stylesheet
+`rst()` | reStructuredText
+`xml(indent=2, data_only=False)` | XML, with elements named like in the JSON output
+`yaml(indent=2, orient="records", data_only=False)` | same data as `json`, meant for YAML
+
+```pycon
+>>> print(r.md())
+# T
+
+a
+
+b
+
+- x
+- y
+
+a | b
+--- | ---
+1 | 2
+>>> r.json()
+{'title': 'T', 'text-1': 'a', 'text-2': 'b', 'list': ('x', 'y'), 'table': {'columns': ['a', 'b'], 'data': [[1, 2]]}}
+>>> print(r.csv())
+x
+y
+
+a,b
+1,2
+```
+
+!!! tip "Saving to a file"
+
+    Every output method returns its result, except `pdf()`, which always writes a file. Passing `save_to_file=True` writes the result to `[filename].[format]` instead (e.g. `report.md`). If the file exists, a number is appended (`report-2.md`, ...).
+
+    ```python
+    r.md(save_to_file=True)
+    r.json(save_to_file=True)
+    ```
 
 !!! note "Output indentation"
-    
-    For HTML and XML formats, the indentation can be set by using the `indent` keyword-argument. For HTML, the indentation defaults to 4 characters and for XML, it defaults to 2.
+
+    For the HTML and XML formats, the indentation is set with `indent` (4 and 2 spaces by default). `indent=None` produces a single line.

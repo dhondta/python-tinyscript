@@ -1,267 +1,318 @@
-# Usage
+# Building a tool
 
-This section proposes a method for building a script/tool with Tinyscript.
+This page describes, step by step, how a Tinyscript tool is put together. For a hands-on walkthrough, see the [quick start](quickstart.md) first.
 
-Some example script/tools are available on the [GitHub repo](https://github.com/dhondta/tinyscript/tree/master/examples).
+A Tinyscript tool always follows the same structure:
 
+```python
+from tinyscript import *            # 1. star import: parser, logger, preimports, helpers
+
+__author__  = "John Doe"            # 2. metadata
+__version__ = "1.0"
+
+CONSTANT = "..."                    # 3. optional constants tuning Tinyscript (formats, banner, ...)
+
+def at_exit():                      # 4. optional exit handlers
+    ...
+
+if __name__ == '__main__':
+    parser.add_argument(...)        # 5. arguments
+    initialize(...)                 # 6. initialization: parsing, logging, features
+    ...                             # 7. logic, using args and logger
+```
+
+-----
 
 ## Creation
 
-A tiny tool is provided with the package to create a template instantly.
-
-- **Create a tool**
+The [`tsm`](cli/tsm.md) command creates a script from a [template](https://github.com/dhondta/python-tinyscript/blob/main/src/tinyscript/template.py):
 
 ```sh
-$ tinyscript new test
+tsm new my-tool
 ```
 
-This creates a script named `test.py` with minimal code.
+This writes `my-tool.py` with placeholders marked by `TODO` comments:
 
-???+ example "`test.py`"
+???+ example "`my-tool.py`"
 
-        ```python
-        #!/usr/bin/env python
-        # -*- coding: UTF-8 -*-
-        from tinyscript import *
-        # TODO: fill in imports
-
-
-        __author__     = "John Doe"
-        __email__      = "john.doe@example.com"
-        __version__    = "1.0"
-        __copyright__  = "J. Doe"
-        __license__    = "agpl-3.0"
-        #__reference__ = ""
-        #__source__    = ""
-        #__training__  = ""
-        # TODO: fill in the docstring
-        __doc__ = """
-        This tool ...
-        """
-        # TODO: fill in examples
-        __examples__ = [""]
+    ```python
+    #!/usr/bin/python3
+    # -*- coding: UTF-8 -*-
+    from tinyscript import *
+    # TODO: fill in imports
 
 
-        if __name__ == '__main__':
-            # TODO: add arguments
-            initialize()
-            # TODO: write logic here
-        ```
+    __author__     = "John Doe"
+    __email__      = "john.doe@example.com"
+    __version__    = "1.0"
+    __copyright__  = "J. Doe"
+    __license__    = "agpl-3.0"
+    #__reference__ = ""
+    #__source__    = ""
+    #__training__  = ""
+    # TODO: fill in the docstring
+    __doc__ = """
+    This tool ...
+    """
+    # TODO: fill in examples
+    __examples__ = [""]
 
-<br>
 
-- **Create a PyBot tool**
+    if __name__ == '__main__':
+        # TODO: add arguments
+        initialize()
+        # TODO: write logic here
+    ```
+
+The `--target` (`-t`) option adds an import and a code skeleton for a bot from the [PyBots library](https://github.com/dhondta/python-pybots); it accepts `pybots.HTTPBot`, `pybots.JSONBot` and `pybots.TCPBot`:
 
 ```sh
-$ tinyscript new test --target pybots.JSONBot
+tsm new my-bot --target pybots.JSONBot
 ```
 
-This creates a tool with a specific name and an import of particular class from the [PyBots library](https://github.com/dhondta/python-pybots).
+-----
 
+## Metadata
 
-## Customization
+The metadata fields are *dunders* set at the top of the script. Tinyscript reads them from the script's global scope to build the help message:
 
-From there, the first thing to do can be to customize script/tool's metadata. For this purpose, the following constants can be tuned :
-
-**Field** | **Comment**
+**Field** | **Purpose**
 --- | ---
-```__author__``` | self-explanatory
-```__copyright__``` | processed field for mentioning a copyright notice
-```__credits__``` | list of contributors for displaying credits
-```__details__``` | list of extra docstrings (for multi-level help)
-```__doc__``` | script's docstring
-```__docformat__``` | script's docstring styling format (`None`, `html`, `md`, `rst` or `textile`)
-```__email__``` | self-explanatory
-```__examples__``` | a list of strings providing example arguments and options (no need to mention the tool name)
-```__license__``` | processed field for mentioning the license
-```__reference__``` | raw text field for referencing a book/course/...
-```__source__``` | same as for ```__reference__```
-```__training__``` | raw text field for mentioning a training the script comes from
-```__version__``` | self-explanatory
+`__author__` | author's name
+`__email__` | author's email address, displayed next to the name
+`__version__` | version, displayed after the tool name (and by `--version` if enabled)
+`__doc__` | description of the tool, displayed after the metadata fields
+`__examples__` | list of example arguments (without the tool name), displayed in the epilog and used by `--demo`
+`__copyright__` | copyright text, or a tuple `(text, start_year[, end_year])`
+`__license__` | license short name (e.g. `"agpl-3.0"`), expanded to its full name
+`__contributors__` | list of dictionaries with keys `author`, `email` and `reason`
+`__credits__` | credits text
+`__reference__` / `__source__` / `__training__` | free text fields for a book, a course, a source, ...
+`__script__` | name displayed at the top of the help (defaults to the script's filename)
+`__details__` | list of extra help texts for [multi-level help](shaping.md#multi-level-help)
+`__docformat__` | [markup language](shaping.md#help-message-styling) of the help texts
+
+The [reference](reference.md#metadata-fields) lists all supported fields, including the less common ones (`__status__`, `__banner__`, `__requires__`, `__example_limit__`).
 
 !!! note "Processed fields"
-    
-    Copyright is handled the following way: either a copyright text is specified or a 2-tuple with the copyright text and the starting year.
-    
-        :::python
-        >>> from tinyscript import *
-        >>> ts.copyright("test")
-        '© 2020 test'
-        >>> ts.copyright("test", 2019)
-        '© 2019-2020 test'
-    
-    In a script, it is thus defined as a metadata field: `__copyright__ = "test", 2019`
-    
-    License is handled by a function that gets the full license name from its short name. For a list of short names, use:
-    
-        :::python
-        >>> from tinyscript import *
-        >>> ts.list_licenses()
-        ['afl-3.0', 'agpl-3.0', ..., 'zlib']
-    
 
-!!! note "Comments & Sections"
+    The copyright is either a text or a tuple with the text and the starting year (and optionally the ending year, which defaults to the current year):
 
-    In both cases of a script or tool, comments with the *TODO* keyword are present in the template to indicate where the code should be adapted.
+    ```pycon
+    >>> from tinyscript import *
+    >>> ts.copyright("test")
+    '© 2026 test'
+    >>> ts.copyright("test", 2019)
+    '© 2019-2026 test'
+    ```
 
-    When using a tool template (and not a script), some sections are defined for organizing the code in a standard way.
+    In a script, it is thus defined as `__copyright__ = ("test", 2019)`.
 
+    The license is given by its short name. To list the supported short names:
 
-## Application
+    ```pycon
+    >>> ts.list_licenses()
+    ['afl-3.0', 'agpl-3.0', ..., 'zlib']
+    ```
 
-At this point, multiple global variables and modules imported by Tyniscript can be used to set script/tool's arguments and log messages in the code.
+    An unknown short name is displayed as is.
 
+-----
+
+## Arguments
+
+`parser` is a *proxy*: it records the calls made to it and replays them on a real `ArgumentParser` when `initialize(...)` runs (see [how it works](internals.md#proxy-parser)). It accepts the whole [`argparse` API](https://docs.python.org/3/library/argparse.html): `add_argument`, `add_argument_group`, `add_mutually_exclusive_group`, `add_subparsers`, ...
+
+```python
+parser.add_argument("target", type=ts.ip_address, help="target host")
+parser.add_argument("-p", "--port", type=ts.port_number, default=80, help="target port")
+group = parser.add_mutually_exclusive_group()
+group.add_argument("--tcp", action="store_true", help="use TCP")
+group.add_argument("--udp", action="store_true", help="use UDP")
+```
+
+On top of `argparse`, Tinyscript adds:
+
+- **Argument types**: many [ready-made validators](helpers.md#common-argument-types) (`ts.file_exists`, `ts.pos_int`, `ts.ip_address`, `ts.json_config`, ...) to use with `type=...`. They raise a clear error when the input is invalid, so most validation happens while parsing.
+- **Notes**: `note="..."` adds a line starting with `NB:` under the help of an argument.
+- **Argument groups ordering**: `add_argument_group(..., before="...")` or `after="..."` (see [Tool shaping](shaping.md#argument-groups-ordering)).
+- **Subcommand categories**: `add_parser(..., category="...")` (see [Tool shaping](shaping.md#subparser-choices-sorted-per-category)).
+- **Context managers**: subparsers can be used in a `with` block, which keeps the code of each subcommand visually grouped:
+
+```python
+commands = parser.add_subparsers(dest="command", help="command to be executed")
+with commands.add_parser("encrypt", help="encrypt a message") as enc:
+    enc.add_argument("message")
+with commands.add_parser("decrypt", help="decrypt a message") as dec:
+    dec.add_argument("message")
+initialize()
+```
+
+!!! warning "Option name clashes"
+
+    The features enabled by `initialize(...)` add their own options (`-v`, `-h`, `--step`, ...). Your arguments always take precedence: if one of yours uses the same name, the feature's option is renamed (e.g. `--verbose` becomes `--verbose-mode`) or loses its short form. The [reference](reference.md#option-name-clashes) gives every renaming.
+
+-----
 
 ## Initialization
 
-After customizing the metadata, the `initialize` function can be filled with the following arguments. The first list shows the utility features while the second one handles other tuning arguments.
+`initialize(...)` does the heavy lifting:
+
+1. it builds the real parser from the recorded calls and adds the options of the enabled features;
+2. it parses the command line into the global `args` (and replaces `parser` with the real parser);
+3. it elevates privileges if `sudo=True`;
+4. it configures the global `logger`;
+5. it sets up the features (interaction, notifications, progress bar, stepping, timing, hotkeys) and displays the banner if relevant;
+6. it registers the exit handler that triggers the [exit handlers](#exit-handlers) and post-actions (report, time statistics).
+
+Its keyword arguments are grouped in two families.
+
+The **features**, each adding options to the tool:
 
 **Argument** | **Purpose**
 --- | ---
-```sudo=[boolean]``` | Force privilege elevation at startup
-```multi_level_debug=[boolean]``` | Set the verbose mode with multiple levels of logging (as shown hereafter).
-```add_banner=[boolean]``` | Add a banner to be displayed when starting the script/tool.
-```add_config=[boolean]``` | Add an option to input an INI configuration file.
-```add_demo=[boolean]``` | Add the demonstration option (randomly picking an example).
-```add_interact=[boolean]``` | Add an interaction option.
-```add_progress=[boolean]``` | Add an option to show a progress bar.
-```add_step=[boolean]``` | Add a stepping mode option, for setting breakpoints into the code by using the `step` function or the `Step` context manager.
-```add_time=[boolean]``` | Add an execution timing option, for benchmarking the execution by using the `get\_time` and `get\_time\_since\_last` functions or the `Timer` context manager.
-```add_version=[boolean]``` | Add the version option.
-```add_wizard=[boolean]``` | Add a wizard option for asking the user to input each value.
-```report_func=[function]``` | Add report options (output format, title, stylesheet and filename) by setting a function (taking no argument) that will generate the report at the end of the execution of the script/tool.
+`add_banner=True` | display an ASCII art banner at startup
+`add_config=True` | add options to read and write the arguments from/to an INI file
+`add_demo=True` | add `--demo`, which runs a random example from `__examples__`
+`add_interact=True` | add options to open an interactive Python console during the execution
+`add_notify=True` | add `-n`/`--notify`, which displays log messages as desktop notifications
+`add_progress=True` | add `-p`/`--progress`, which enables progress bars
+`add_step=True` | add `--step`, which pauses the execution at `step()` calls and `Step` blocks
+`add_time=True` | add `--stats` and `--timings`, for benchmarking with `get_time()` and `Timer` blocks
+`add_version=True` | add `--version`, which displays `__version__`
+`add_wizard=True` | add `-w`/`--wizard`, which asks the user for each argument value
+`ext_logging=True` | add options to log to a file, use relative times or log to syslog
+`multi_level_debug=True` | replace `-v`/`--verbose` with `-v`, `-vv`, `-vvv`
+`report_func=function` | add report options and generate a report at the end of the execution
 
-**Argument** | **Purpose**
---- | ---
-```action_at_interrupt="[string]"``` | Control the action when Ctrl+C is hit ; one of: `exit`|`continue`|`confirm`.
-```ext_logging=[boolean]``` | Enable extended logging options.
-```multi_level_debug=[boolean]``` | Enable multi-level debugging with `-v[v[v[v]]]`.
-```noargs_action="[string]"``` | Add a behavior when no argument is input by the user, a value amongst "`demo`", "`help`", "`step`", "`version`" or "`wizard`".
-```post_actions``` | Enable/disable post-actions after an interrupt (only for interrupt, when exiting, these actions are triggered anyway), that is, features that are handled when the script is ending (e.g. report generation, time statistics displaying, ...).
-```short_long_help=[boolean]``` | Enable/disable short/long help (usage info with `-h` and full help with `--help`).
-```sudo=[boolean]``` | Elevate privilege before running.
+The **behavior tuning**:
 
-???+ example 
+**Argument** | **Default** | **Purpose**
+--- | --- | ---
+`action_at_interrupt` | `"exit"` | what to do on Ctrl+C: `"exit"`, `"continue"` or `"confirm"`
+`autocomplete` | `False` | enable Bash completion with [`argcomplete`](shaping.md#automatic-bash-auto-completion-with-argcomplete)
+`noargs_action` | `None` | [action to perform](utility.md#action-when-no-argument-given) when no argument is given (e.g. `"help"`, `"demo"`, `"wizard"`)
+`post_actions` | `True` | whether post-actions (report, time statistics, `at_graceful_exit`) also run after an interrupt
+`short_long_help` | `True` | `-h` shows the usage only and `--help` the full help; `False` makes both show the full help
+`sudo` | `False` | re-run the script with `sudo` (or `runas` on Windows) when it lacks privileges
 
-        :::python
-        initialize(add_demo=True,
-                   add_step=True,
-                   noargs_action="wizard",
-                   report_func=make_report)
+Each feature is described in [Utility features](utility.md) and [Tool shaping](shaping.md).
 
-<br>
+???+ example
 
+    ```python
+    initialize(add_demo=True,
+               add_step=True,
+               noargs_action="wizard",
+               report_func=make_report)
+    ```
 
-## Validation
+An unknown keyword argument raises a `TypeError`.
 
-Once the initialization is tuned, a validation can be set if necessary using the `validate` function. This takes 3- or 4-tuples for defining the validation items.
+-----
 
-    (argument_name, condition, error_message[, default_value])
+## Application logic
 
-- `argument_name`: self-explanatory, e.g. `'test'`
-- `condition`: an error condition expression, with the argument name replaced by `' ? '`
-- `error_message`: the message to be displayed when the error `condition` is matched
-- `default_value`: self-explanatory ; when not set, a trigger on the `condition` will prevent the script from running, otherwise the script/tool will just display a warning and continue with the default value
+After `initialize(...)`, the global scope holds:
 
-???+ example 
+- `args`: the parsed arguments (an `argparse.Namespace`);
+- `logger`: the configured logger, with the standard levels plus `success`, `failure`, `step`, `time`, `interact` and `detail` (see [internals](internals.md#pre-configured-colored-logger));
+- `parser`: the real `ArgumentParser`, e.g. for calling `parser.error("...")`;
+- the objects of the enabled features (`step`, `Step`, `get_time`, `Timer`, `progressbar`, `notify`, ...).
 
-        :::python
-        validate(globals(),
-            ('int1', " ? == 1", "Integer must be 1"),
-            ('int2', " ? == 1", "Integer should be 1", 1),
-        )
-    
-    `int1=0` will make the script crash with the error message while and `int1=1`, `int2=0` will cause `int2=1` and display a warning before continuing.
+```python
+if args.port < 1024 and not ts.is_admin():
+    parser.error("a privileged port requires administrator rights")
+logger.info(f"Connecting to {args.target}:{args.port}...")
+logger.success("Done")
+```
 
-<br>
-
+-----
 
 ## Exit handlers
 
-Some exit handlers can also be tuned to properly handle the end of the execution. The following handlers are available :
+Functions with the following names, defined in the script, are called automatically at the end of the execution:
 
-**Handler** | **Purpose**
+**Handler** | **Called when**
 --- | ---
-`at_gracefully_exit` | Executed when no error occurred (exit code 0)
-`at_interrupt` | Executed when signal `SIGINT` is received, typically when the user hits CTRL+C
-`at_terminate` | Executed when signal `SIGTERM` is received, i.e. when the execution was terminated by another process or from the OS
-`at_exit` | Executed anyway ; i.e. it will always trigger `logging.shutdown()`
+`at_graceful_exit` | the execution ended normally (before `at_exit`)
+`at_interrupt` | the user hit Ctrl+C (signal `SIGINT`), before `at_exit`
+`at_terminate` | the process received `SIGTERM` (e.g. killed by another process or the OS), before `at_exit`
+`at_exit` | always, at the very end, just before `logging.shutdown()`
 
+```python
+def at_graceful_exit():
+    logger.success("All files processed")
+
+def at_interrupt():
+    logger.warning("Interrupted by the user")
+```
+
+See [customizable exit handlers](utility.md#customizable-exit-handlers) for the order of the post-actions and for disabling signals in a block of code with `DisableSignals`.
+
+-----
 
 ## Reporting
 
-The `Report` class and its related objects can be used to represent a report.
+The `Report` class and its elements describe a report that can be rendered to many formats (HTML, Markdown, PDF, JSON, CSV, XML, ...):
+
+```python
+from tinyscript.report import *
+
+report = Report(
+    Title("My title", tag="h2"),
+    Section("My first section", tag="h4"),
+    Code("#!/bin/bash\necho 'hello'", language="bash"),
+    Section("My second section", tag="h4"),
+    Text("A paragraph", size=11, color="blue"),
+)
+print(report.md())
+print(report.html())
+```
+
+With `initialize(report_func=...)`, Tinyscript adds the report options (`--output`, `--title`, ...) and generates the report at the end of the execution. The function takes no argument and returns the report elements, in order:
+
+```python
+def make_report():
+    return (
+        Header(center="Nice report"),
+        Footer(),
+        Title("My nice report"),
+        Section("A first section"),
+        Text("Some introduction text"),
+        Section("A second section"),
+        Table(data, column_headers=headers),
+        "This is a free text",
+    )
+
+if __name__ == '__main__':
+    ...
+    initialize(report_func=make_report)
+```
+
+When `report_func` is used, the report classes are also available in the global scope without importing `tinyscript.report`.
 
 !!! note "Raw-text report parsing"
-    An helper function is available for converting a [WPScan-like](https://github.com/wpscanteam/wpscan) report to a list of element classes with their associated content or a `Report` instance and the parsed elements if the report objects are imported in the global scope.
-    
-    For instance, this code will output a list of 2-tuples in the form `("[element_class]", content)`.
-    
-        :::python
-        >>> from tinyscript.helpers import report2objects
-        >>> with open("wpscan.txt") as f:
-                obj = report2objects(f.read())
-        >>> obj
-        [("Text", "..."), ...]
-    
-    While this code will output a `Report` instance with its elements.
-    
-        :::python
-        >>> from tinyscript.helpers import report2objects
-        >>> from tinyscript.report import *
-        >>> with open("wpscan.txt") as f:
-                obj = report2objects(f.read())
-        >>> obj
-        [<Text: text-1>, ...]
 
-With the `Report` class, multiple output formats can be used to generate the report as explained in [this section](reporting.html#output-formats).
+    `ts.report2objects` converts a [WPScan](https://github.com/wpscanteam/wpscan)-like text report into report elements. Without the report classes in scope, it returns a list of `(element_class, content)` tuples:
 
-???+ example 
+    ```pycon
+    >>> from tinyscript.helpers import report2objects
+    >>> with open("wpscan.txt") as f:
+    ...     obj = report2objects(f.read())
+    >>> obj
+    [("Text", "..."), ...]
+    ```
 
-        :::python
-        from tinyscript.report import *
-        
-        report = Report(
-            Title("My title", tag="h2"),
-            Section("My first section", tag="h4"),
-            Code("#!/bin/bash\necho 'hello'",  language="bash"),
-            Section("My second section", tag="h4"),
-            Text("A paragraph", size=11, color="blue"),
-        )
-        print(report.md())
-        print(report.html())
+    With the report classes imported, it returns element instances:
 
-<br>
+    ```pycon
+    >>> from tinyscript.helpers import report2objects
+    >>> from tinyscript.report import *
+    >>> with open("wpscan.txt") as f:
+    ...     obj = report2objects(f.read())
+    >>> obj
+    [<Text: text-1>, ...]
+    ```
 
-If using the `report_func` argument of `initialize`, a report generation function must be defined. This function must take no argument and return a tuple of report objects in the order to be displayed in the final report.
-
-???+ example 
-
-        :::python
-        def make_report():
-            global headers, data
-            return (
-                Title("My nice report"),
-                Section("A first section"),
-                Text("Some introduction text"),
-                Section("A second section"),
-                Table(headers, data),
-                "This is a free text",
-            )
-
-<br>
-
-A header and a footer can also be defined.
-
-???+ example 
-
-        :::python
-        def make_report():
-            return (
-                Header(center="Nice report"),
-                Footer(),
-                "This is a free text",
-            )
-
-<br>
-
+See [Report generation](reporting.md) for the elements and output formats.

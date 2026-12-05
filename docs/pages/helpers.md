@@ -8,10 +8,12 @@ Tinyscript provides some predefined boolean constants, handy in some use cases:
 --- | ---
 `DARWIN` | Darwin platform
 `JYTHON` | Java implementation of Python
-`LINUX` | `Linux platform
+`LINUX` | Linux platform
 `PYPY` | PyPy implementation of Python
-`PYTHON3` | `True` if Python 3, `False` if Python 2
 `WINDOWS` | Windows platform
+`ADMIN` | the current user is `root` (or `Administrator` on Windows)
+`IPYTHON` / `JUPYTER` | running in IPython or Jupyter
+`TTY` | the standard output is a terminal
 
 It also provides some other constants:
 
@@ -19,6 +21,7 @@ It also provides some other constants:
 --- | ---
 `ENCODING` | system encoding
 `LANGUAGE` | system language code
+`USER` | name of the current user
 
 It defines a `classproperty` decorator for setting a property at the class level.
 
@@ -31,10 +34,12 @@ It also defines a few utility or backward-compatibility functions.
 `colored` | allows to color text in a similar way to [`termcolor.colored`](https://pypi.org/project/termcolor/) (which is NOT in Tinyscript's requirements) but relying on [`colorful`](https://pypi.org/project/colorful/) (which is in Tinyscript's requirements)
 `ensure_binary` | identical to `six.ensure_binary` (kept for backward compatibility)
 `ensure_str` | ensures the input, either string or bytes, is a string
-`execfile` | same function as used in Python 2
+`execfile` | executes a Python file (like the Python 2 built-in)
 `iterbytes` | iterates over the bytes of a string (kept for backward compatibility)
 `reduce` | similar to `functools.reduce`, but with a `condition` optional argument to define a stop condition
 `u` | dummy alias for `str` (kept for backward compatibility)
+`binary_type` / `string_types` / `text_type` | aliases for `bytes`, `(str,)` and `str` (kept for backward compatibility)
+`loremipsum` | the [`loremipsum`](https://pypi.org/project/loremipsum/) module, if installed
 
 !!! warning "Global scope and the `ts` module"
     
@@ -42,10 +47,11 @@ It also defines a few utility or backward-compatibility functions.
     
     However, the helpers hereafter can still be imported granularly by using a specific import, e.g.:
     
-        :::python
-        >>> from tinyscript.helpers.termsize import get_terminal_size
-        >>> get_terminal_size()
-        [...]
+    ```pycon
+    >>> from tinyscript.helpers.termsize import get_terminal_size
+    >>> get_terminal_size()
+    [...]
+    ```
 
 -----
 
@@ -55,17 +61,17 @@ According to the [DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself) ph
 
 **Name** | **Description**
 --- | ---
-`eval2` | alternative to `eval` that uses a blacklist for scope's names and a whitelist for AST nodes while parsing the input expression
+`eval2` | (built-in) alternative to `eval` that uses a blacklist for scope's names and a whitelist for AST nodes while parsing the input expression
 `ts.clear` | multi-platform clear screen function
-`ts.confirm` | Python2/3-compatible Yes/No input function (supporting style and palette, relying on [`colorful`](https://github.com/timofurrer/colorful)
+`ts.confirm` | Yes/No input function (supporting style and palette, relying on [`colorful`](https://github.com/timofurrer/colorful)
 `ts.eval_ast_nodes` | useful to determine the necessary AST nodes for a limited set of expressions ; this gives a list that can be used as a whitelist for `eval2`
 `ts.eval_free_variables` | useful to determine the free variables from an expression
-`ts.getpass` | `getpass.getpass`-based function that allows to enter a policy for making compliant passwords (see [`getpass` enhancement](enhancements.html#getpass) for more details about how a policy can be described)
+`ts.getpass` | `getpass.getpass`-based function that allows to enter a policy for making compliant passwords (see [`getpass` enhancement](enhancements.md#getpass) for more details about how a policy can be described)
 `ts.getrepass` | `getpass.getpass`-based function that allows to enter a regular expression for making compliant passwords
 `ts.notify` | shortcut to the `notification.notify` function of [`plyer`](https://github.com/kivy/plyer)
-`ts.pause` | Python2/3-compatible dummy input function, waiting for a key to be pressed (supporting style and palette, relying on [`colorful`](https://github.com/timofurrer/colorful)
-`ts.std_input` | Python2/3-compatible input function (supporting style and palette, relying on [`colorful`](https://github.com/timofurrer/colorful))
-`ts.user_input` | Python2/3-compatible enhanced input function (supporting style and palette, relying on [`colorful`](https://github.com/timofurrer/colorful), choices, default value and 'required' option)
+`ts.pause` | dummy input function, waiting for a key to be pressed (supporting style and palette, relying on [`colorful`](https://github.com/timofurrer/colorful)
+`ts.std_input` | input function (supporting style and palette, relying on [`colorful`](https://github.com/timofurrer/colorful))
+`ts.user_input` | enhanced input function (supporting style and palette, relying on [`colorful`](https://github.com/timofurrer/colorful), choices, default value and 'required' option)
 
 It also provides some simple execution-related functions:
 
@@ -85,9 +91,10 @@ It also provides some other utility functions, decorators, context managers and 
  
 **Name** | **Description**
 --- | ---
-`range2` | alternative to `range` that supports floats
+`range2` | (built-in) alternative to `range` that supports floats
 `ts.capture` | decorator for capturing `stdout` and `stderr` of a function
 `ts.Capture` | context manager for capturing `stdout` and `stderr` of a code block
+`ts.Redirect` | context manager for redirecting `stdout` and `stderr` of a code block (e.g. to a file)
 `ts.dateparse` | date parsing function relying on `dateparser.parse`
 `ts.entropy` | computation function for the Shannon entropy of a string
 `ts.entropy_bits` | computation function for the number of bits of entropy (i.e. for a password)
@@ -98,15 +105,15 @@ It also provides some other utility functions, decorators, context managers and 
 `ts.set_exception` | Set a custom exception given its name and parent (defaults to `ValueError`) into the builtins
 `ts.silent` | decorator for silencing `stdout` and `stderr` of a function
 `ts.slugify` | slugify a string (handles unicode ; relying on [`slugify`](https://github.com/un33k/python-slugify))
-`ts.stdin_pipe` | Python2/3-compatible iterator of STDIN lines
+`ts.stdin_flush` | multi-platform function flushing the pending input of STDIN
+`ts.stdin_pipe` | iterator of STDIN lines
 `ts.strings` | generator for yielding strings with a minimal length and characters in a given charset from a string buffer
 `ts.strings_from_file` | same as `ts.strings` but yielding strings from a file
 `ts.timeout` | decorator for applying a timeout to a function
-`ts.Timeout` | context manager for applying a timeout to a code block
-`ts.TimeoutError` | custom exception for handling a timeout (as it is natively available in Python 3 but not in Python 2)
+`ts.Timeout` | context manager for applying a timeout to a code block (raising the built-in `TimeoutError`)
 `ts.unpad` | String unpadding function (complementary of `ts.pad`)
-`ts.urlparse` | Python2/3-compatible shortcut to `urlparse` (from module `urlparse` in Python 2 and `urllib` in Python 3)
-`ts.urlparse_query` | Python2/3-compatible shortcut to `parse_qs` (from module `urlparse` in Python 2 and `urllib` in Python 3)
+`ts.urlparse` | shortcut to `urllib.parse.urlparse`
+`ts.urlparse_query` | shortcut to `urllib.parse.parse_qs`
 `ts.xor` | repeated XOR function, also allowing to apply an ordinal offset on XORed characters
 `ts.xor_file` | XOR a file with a given key
 `ts.withrepr` | decorator for modifying the representation of a function
@@ -123,7 +130,7 @@ Tinyscript defines a few handy function/method decorators:
 `ts.failsafe` | very simple decorator that prevents a function from raising any exception, returning `None` if it failed
 `ts.try_and_pass` | `try` function/method's code, catching the given class (by default, `Exception`), and simply passing if this class of exception was raised
 `ts.try_and_warn` | `try` function/method's code warning the user with the defined message for an error caught based on the given class (by default, `Exception`), displaying the full trace if relevant (by default, `trace=False`) and eventually pre-defined extra information based on the `extra_info` keyword-argument designating an attribute from the class whose function is decorated (e.g. can be "`__doc__`" for displaying class' docstring when the decorated method fails)
-`ts.try_or_die` | sams as for `ts.try_and_warn`, but raises the caught exception and exits
+`ts.try_or_die` | same as for `ts.try_and_warn`, but raises the caught exception and exits
 
 Tinyscript defines a few handy class decorators:
 
@@ -229,9 +236,8 @@ This package also provides some CLI layout objects:
 
 Tinyscript also provides modified/additional `pathlib`-related classes:
 
-- `ts.Path`: extended Python2/3-compatible path class
+- `ts.Path`: extended path class, based on `pathlib.Path`
 
-    It fixes multiple compatibility issues between Python 2 and 3, namely `mkdir`'s `exist_ok` argument or methods `expanduser`, `read_text` and `write_text`.
     
     `Path`'s initialization accepts some new arguments:
     
@@ -326,6 +332,7 @@ Tinyscript provides some type checking functions, for common data:
 **Function** | **Description**
 --- | ---
 `ts.is_bin` | binary string (with or without `\W` separators)
+`ts.is_bytes` | bytes
 `ts.is_bool` | boolean
 `ts.is_dict` | dictionary
 `ts.is_dir` / `ts.is_folder` | dummy shortcuts to `os.path.isdir`
@@ -391,11 +398,12 @@ For hash-related data:
 
 **Function** | **Description**
 --- | ---
-`ts.is_hash` | hash string, among MD5/SHA1/SHA224/SHA256/SHA512
+`ts.is_hash` | hash string, among MD5/SHA1/SHA224/SHA256/SHA384/SHA512
 `ts.is_md5` | MD5 hash
 `ts.is_sha1` | SHA1 hash
 `ts.is_sha224` | SHA224 hash
 `ts.is_sha256` | SHA256 hash
+`ts.is_sha384` | SHA384 hash
 `ts.is_sha512` | SHA512 hash
 
 And for network-related data:
@@ -429,13 +437,13 @@ While adding arguments to the parser (relying on `argparse`), Tinyscript provide
 `ts.file_type(type)` | `str` | file path exists and has a file type matching the given one
 `ts.files_list` | `list(str)` | list of only existing file paths
 `ts.files_filtered_list` | `list(str)` | list of at least one existing file path (bad paths are filtered)
-`ts.files_mimetype(mimetype)` | `list(str)` | same as for `ts.files_mimetype(mimetype)` but for a list
+`ts.files_mimetype(mimetype)` | `list(str)` | same as for `ts.file_mimetype(mimetype)` but for a list
 `ts.files_type(type)` | `list(str)` | same as for `ts.file_type(type)` but for a list
 `ts.folder_does_not_exist` | `str` | non-existing folder
 `ts.folder_exists` / `ts.folder_exists_or_create` | `str` | existing folder or folder to be created if it does not exist
 `ts.ints` | `list(int)` | list of integers
-`ts.int_range` | single integer within range (second bound included!)
-`ts.ints_range` | list of integers within range (second bound included!)
+`ts.int_range` | `int` | single integer within range (second bound included!)
+`ts.ints_range` | `list(int)` | list of integers within range (second bound included!)
 `ts.neg_float` / `negative_float` | `float` | single negative float
 `ts.neg_floats` / `negative_floats` | `list(float)` | list of negative floats
 `ts.neg_int` / `negative_int` | `int` | single negative integer
@@ -444,6 +452,7 @@ While adding arguments to the parser (relying on `argparse`), Tinyscript provide
 `ts.pos_floats` / `positive_floats` | `list(float)` | list of positive floats
 `ts.pos_int` / `positive_int` | `int` | single positive integer
 `ts.pos_ints` / `positive_ints` | `list(int)` | list of positive integers
+`ts.prime_number` | `int` | prime number
 `ts.regular_expression` | `str` | string that can be parsed as a regular expression
 `ts.str_contains(alphabet, threshold)` | `str` | string that contains characters with a percentage of at least `threshold`
 `ts.str_matches(pattern, flags)` | `str` | string that matches the given pattern with the given flags
@@ -457,12 +466,13 @@ For config-related types:
 `ts.json_config` | JSON configuration file
 `ts.toml_config` | TOML configuration file
 `ts.yaml_config` | YAML configuration file
+`ts.ini_file` / `ts.json_file` / `ts.toml_file` / `ts.yaml_file` | path to an existing INI/JSON/TOML/YAML file
 
 For hash-related types:
 
 **Type** | **Output** | **Description**
 --- | --- | ---
-`ts.any_hash` | `str` | any valid hash amongst MD5|SHA1|SHA224|SHA256|SHA512
+`ts.any_hash` | `str` | any valid hash among MD5, SHA1, SHA224, SHA256 and SHA512
 `ts.md5_hash` | `str` | MD5 hash
 `ts.sha1_hash` | `str` | SHA1 hash
 `ts.sha224_hash` | `str` | SHA224 hash
@@ -484,12 +494,13 @@ And for network-related types:
 `ts.interface_address_filtered_list` | `list(str)` | list of assigned interface addresses, with non-assigned ones filtered
 `ts.ip_address` / `ts.ipv4_address` / `ts.ipv6_address` | `netaddr.IPAddress` | valid IP address (IPv4 or IPv6, in integer or string format)
 `ts.ip_address_list` / `ts.ipv4_address_list` / `ts.ipv6_address_list` | `generator(netaddr.IPAddress)` | list of IP addresses or networks (IPv4 or IPv6, in integer or string format)
+`ts.ip_address_filtered_list` / `ts.ipv4_address_filtered_list` / `ts.ipv6_address_filtered_list` | `list(netaddr.IPAddress)` | same as the previous, with invalid addresses filtered out
 `ts.ip_address_network` / `ts.ipv4_address_network` / `ts.ipv6_address_network` | `generator(netaddr.IPAddress)` | valid IP address network in CIDR notation (e.g. `192.168.1.0/24`)
 `ts.mac_address` | `netaddr.EUI` | valid MAC address (integer or string)
 `ts.network_interface` | `str` | valid network interface on the current system
 `ts.port_number` | `int` | valid port number
 `ts.port_number_range` | `list(int)` | valid list of port numbers, ranging from and to the given bounds
-`ts.url` | valid Uniform Resource Locator
+`ts.url` | `str` | valid Uniform Resource Locator
 
 -----
 
@@ -509,111 +520,146 @@ The currently supported functions are:
 
 - Binary <=> Integer: `ts.bin`(`s`)`2int`(`s`) / `ts.int`(`s`)`2bin`(`s`)
 
-        :::python
-        >>> ts.bin2int("0100")
-        4
-        >>> ts.int2bin(4, nbits_out=4)
-        '0100'
-        >>> ts.int2bin(4)
-        '00000100'
-        >>> ts.bin2int("0000010000000000")
-        1024
-        >>> ts.bin2int("0000010000000000", order="little")
-        4
-        >>> ts.bins2int("00000000", "00000100")
-        4
-        >>> ts.int2bin(1024)
-        '0000010000000000'
-        >>> ts.int2bin(1024, order="little")
-        '0000000000000100'
-        >>> ts.int2bins(1024, order="little", n_chunks=2)
-        ['00000000', '00000100']
-        >>> ts.ints2bin(29797, 29556)
-        '01110100011001010111001101110100'
+    ```pycon
+    >>> ts.bin2int("0100")
+    4
+    >>> ts.int2bin(4, nbits_out=4)
+    '0100'
+    >>> ts.int2bin(4)
+    '00000100'
+    >>> ts.bin2int("0000010000000000")
+    1024
+    >>> ts.bin2int("0000010000000000", order="little")
+    4
+    >>> ts.bins2int("00000000", "00000100")
+    4
+    >>> ts.int2bin(1024)
+    '0000010000000000'
+    >>> ts.int2bin(1024, order="little")
+    '0000000000000100'
+    >>> ts.int2bins(1024, order="little", n_chunks=2)
+    ['00000000', '00000100']
+    >>> ts.ints2bin(29797, 29556)
+    '01110100011001010111001101110100'
+    ```
 
 - Binary <=> Hexadecimal: `ts.bin`(`s`)`2hex`(`s`) / `ts.hex`(`s`)`2bin`(`s`)
 
-        :::python
-        >>> ts.hex2bin("deadbeef")
-        '11011110101011011011111011101111'
-        >>> ts.hex2bins("deadbeef", len_in=2)
-        ['11011110', '10101101', '10111110', '11101111']
-        >>> ts.bin2hex("11011110101011011011111011101111")
-        'deadbeef'
-        >>> ts.hexs2bin("dead", "beef")
-        '11011110101011011011111011101111'
-        >>> ts.bins2hex("11011110", "10101101", "10111110", "11101111")
-        'deadbeef'
+    ```pycon
+    >>> ts.hex2bin("deadbeef")
+    '11011110101011011011111011101111'
+    >>> ts.hex2bins("deadbeef", len_in=2)
+    ['11011110', '10101101', '10111110', '11101111']
+    >>> ts.bin2hex("11011110101011011011111011101111")
+    'deadbeef'
+    >>> ts.hexs2bin("dead", "beef")
+    '11011110101011011011111011101111'
+    >>> ts.bins2hex("11011110", "10101101", "10111110", "11101111")
+    'deadbeef'
+    ```
 
 - Binary <=> String: `ts.bin`(`s`)`2str`(`s`) / `ts.str`(`s`)`2bin`(`s`)
 
-        :::python
-        >>> ts.str2bin("test")
-        '01110100011001010111001101110100'
-        >>> ts.str2bin("test", nbits_out=16)
-        '0000000001110100000000000110010100000000011100110000000001110100'
-        >>> ts.bin2str('01110100011001010111001101110100')
-        'test'
+    ```pycon
+    >>> ts.str2bin("test")
+    '01110100011001010111001101110100'
+    >>> ts.str2bin("test", nbits_out=16)
+    '0000000001110100000000000110010100000000011100110000000001110100'
+    >>> ts.bin2str('01110100011001010111001101110100')
+    'test'
+    ```
 
 - Integer <=> Flags: `ts.int2flags` / `ts.flags2int`
 
-        :::python
-        >>> ts.int2flags(12)
-        [True, True, False, False]
-        >>> ts.flags2int([True, True, False, False])
-        12
+    ```pycon
+    >>> ts.int2flags(12)
+    [True, True, False, False]
+    >>> ts.flags2int([True, True, False, False])
+    12
+    ```
 
 - Integer <=> Hexadecimal: `ts.int`(`s`)`2hex`(`s`) / `ts.hex`(`s`)`2int`(`s`)
 
-        :::python
-        >>> ts.hex2int("deadbeef")
-        -559038737
-        >>> ts.int2hex(3735928559)
-        'deadbeef'
-        >>> ts.int2hex(3735928559, 8)
-        '00000000deadbeef'
-        >>> ts.hex2int("00000000deadbeef")
-        3735928559
+    ```pycon
+    >>> ts.hex2int("deadbeef")
+    -559038737
+    >>> ts.int2hex(3735928559)
+    'deadbeef'
+    >>> ts.int2hex(3735928559, 8)
+    '00000000deadbeef'
+    >>> ts.hex2int("00000000deadbeef")
+    3735928559
+    ```
 
 - Integer <=> String: `ts.int`(`s`)`2str`(`s`) / `ts.str`(`s`)`2int`(`s`)
 
-        :::python
-        >>> ts.str2int("test")
-        1952805748
-        >>> ts.int2str(1952805748)
-        'test'
-        >>> ts.ints2str(29797, 29556)
-        'test'
-        >>> ts.str2int("test string")
-        140714483833450346658229863
-        >>> ts.int2str(140714483833450346658229863)
-        'test string'
-        >>> ts.str2int("test string", 8)
-        [8387236823645254770, 6909543]
-        >>> ts.int2str(8387236823645254770, 6909543)
-        'test string'
+    ```pycon
+    >>> ts.str2int("test")
+    1952805748
+    >>> ts.int2str(1952805748)
+    'test'
+    >>> ts.ints2str(29797, 29556)
+    'test'
+    >>> ts.str2int("test string")
+    140714483833450346658229863
+    >>> ts.int2str(140714483833450346658229863)
+    'test string'
+    >>> ts.str2int("test string", 8)
+    [8387236823645254770, 6909543]
+    >>> ts.int2str(8387236823645254770, 6909543)
+    'test string'
+    ```
 
 - Hexadecimal <=> String: `ts.hex`(`s`)`2str`(`s`) / `ts.str`(`s`)`2hex`(`s`)
 
-        :::python
-        >>> ts.str2hex("test string")
-        '7465737420737472696e67'
-        >>> ts.hex2str("7465737420737472696e67")
-        'test string'
+    ```pycon
+    >>> ts.str2hex("test string")
+    '7465737420737472696e67'
+    >>> ts.hex2str("7465737420737472696e67")
+    'test string'
+    ```
 
 - List <=> String: `ts.lst2str` / `ts.str2lst`
 
-        :::python
-        >>> ts.lst2str([1, 2, 3, 4])
-        '1,2,3,4'
-        >>> ts.lst2str([1, 2, 3, 4], sep="")
-        '1234'
-        >>> ts.str2lst("abc")
-        ['a', 'b', 'c']
-        >>> ts.str2lst("123")
-        [1, 2, 3]
+    ```pycon
+    >>> ts.lst2str([1, 2, 3, 4])
+    '1,2,3,4'
+    >>> ts.lst2str([1, 2, 3, 4], sep="")
+    '1234'
+    >>> ts.str2lst("abc")
+    ['a', 'b', 'c']
+    >>> ts.str2lst("123")
+    [1, 2, 3]
+    ```
 
-- Others: `ts.json2html` (relying on [`json2html`](https://pypi.org/project/json2html/)) / `ts.json2xml` (relying on [`dicttoxml`](https://pypi.org/project/dicttoxml/)) / `ts.xml2json`  (relying on [`xmltodict`](https://pypi.org/project/xmltodict/)) / `ts.report2objects` (transforms a WPScan-like report to a Tinyscript [`Report`](reporting.html#report))
+- Binary <=> Binary: `ts.bin2bin` regroups a binary string from groups of `nbits_in` bits to groups of `nbits_out` bits
+
+    ```pycon
+    >>> ts.bin2bin("0100000101000010", nbits_in=8, nbits_out=16)
+    '00000000010000010000000001000010'
+    ```
+
+- Integer => Unicode: `ts.int2uni` / `ts.ints2uni` convert code points to a Unicode string
+
+    ```pycon
+    >>> ts.int2uni(233)
+    'é'
+    ```
+
+- Dictionary <=> HTML/XML: `ts.dict2html` / `ts.json2html` (relying on [`json2html`](https://pypi.org/project/json2html/)), `ts.dict2xml` / `ts.json2xml` (relying on [`dicttoxml`](https://pypi.org/project/dicttoxml/)) and `ts.xml2dict` / `ts.xml2json` (relying on [`xmltodict`](https://pypi.org/project/xmltodict/))
+
+    ```pycon
+    >>> ts.dict2xml({'a': 1})
+    b'<?xml version="1.0" encoding="UTF-8" ?><root><a type="int">1</a></root>'
+    >>> ts.xml2dict("<a><b>1</b></a>")
+    {'a': {'b': '1'}}
+    ```
+
+- Report: `ts.report2objects` transforms a WPScan-like text report into Tinyscript [report elements](reporting.md#report-elements)
+
+!!! note "Plural forms"
+
+    Most functions exist in the singular/plural combinations described above (e.g. `ts.str2hexs`, `ts.hexs2str`, `ts.int2strs`, `ts.strs2int`, `ts.lst2strs`, `ts.strs2lst`), taking or returning lists of items or several positional arguments.
 
 -----
 
@@ -635,11 +681,42 @@ Some text-related functions are provided:
 `ts.txt2ulist` | format the given arguments as an unordered list
 `ts.txt2underline` | format the given text as underlined
 `ts.txt2url` | format the given text as a URL (hyperlink)
-`ts.txt_terminal_render` | render the given Markdown text in the terminal and relies on [`mdv`](https://github.com/axiros/terminal_markdown_viewer)
+`ts.txt_terminal_render` | render the given text (in the given format) in the terminal, relying on [Rich](https://github.com/Textualize/rich)
+`ts.txt2code` | format the given text as a code block
+`ts.txt2comment` | format the given text as a comment
+`ts.txt2preformatted` | format the given text as preformatted text
+`ts.hexdump` | generator yielding the lines of an hexadecimal dump of the given data (`width`, `first` and `last` lines can be set)
+`ts.parse_docstring` | parse the docstring of the given object
 
 !!! note "Supported formats"
     
     All these functions (except `ts.gt`) have a `format` argument (default: `None`) that supports, if relevant, the following values: `html`, `md`, `rst`, `textile`.
+
+-----
+
+## Email
+
+`ts.send_mail(from_mail, to_mail, subject, body, *attachments, **kwargs)` sends an email to a single recipient, with optional file attachments:
+
+- `server`: a `(host, port)` tuple; when not given, it is guessed from the sender's domain for common providers (Gmail, Outlook, AOL, GMX, ...);
+- `auth`: the password, or a `(user, password)` tuple;
+- `content_type`: `"plain"` (the default) or `"html"`.
+
+```python
+ts.send_mail("me@gmail.com", "you@example.com", "Report", "Please find the report attached.", "report.pdf",
+             auth="app-password")
+```
+
+-----
+
+## Parser introspection
+
+`ts.get_parsers(tool)` returns the parsers (main parser and subparsers) of another Tinyscript tool, given its path or its name in the `PATH`, without running its logic. `ts.get_parser(tool)` returns only its main parser. This is useful, for instance, to generate documentation or completion for a tool.
+
+```python
+parser = ts.get_parser("my-tool")
+print(parser.format_help())
+```
 
 -----
 
