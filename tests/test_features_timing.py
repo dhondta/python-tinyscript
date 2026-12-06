@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Timing module assets' tests.
 
 """

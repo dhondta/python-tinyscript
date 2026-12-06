@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import requests
 from tinyscript import *
 from tinyscript.helpers import copyright, file_mode, license, url, urlparse, Path
@@ -50,7 +49,15 @@ __add_name = lambda p, **kw: p.add_argument("name", type=ts.str_matches(r"^[a-z]
                                             help="name of the script (without the .py extension)", **kw)
 __add_src = lambda p, **kw: p.add_argument("-s", "--source", type=url, help="specific source for searching", **kw)
 __add_url = lambda p, **kx: p.add_argument("url", type=url, help="URL of a list of scripts")
-__version = lambda s: list(map(int, s.split(".")))
+
+
+def __version(s):
+    """ Parse a version string, considering a missing or invalid version as version 0. """
+    from packaging.version import InvalidVersion, Version
+    try:
+        return Version(s)
+    except (InvalidVersion, TypeError):
+        return Version("0")
 
 
 def __download(url, **kw):
@@ -65,7 +72,8 @@ def __download(url, **kw):
         logger.error(f"Too many redirects for '{url}'")
     except requests.exceptions.RequestException as e:
         resp = e.response
-        if resp:
+        # a Response object evaluates to False when its status code is an error, hence the explicit test against None
+        if resp is not None:
             logger.error(f"'{url}' cannot be opened (status code: {resp.status_code} - {resp.reason})")
         else:
             logger.error(str(e))
@@ -175,8 +183,10 @@ def main():
             if s in sources:
                 logger.warning(f"Source '{s}' already exists")
             else:
+                content = SOURCES.read_text() if SOURCES.exists() else ""
                 with SOURCES.open('a') as f:
-                    f.write(s)
+                    # one source per line, even if the file does not end with a newline
+                    f.write(["", "\n"][content != "" and not content.endswith("\n")] + s + "\n")
                 logger.info(f"Added source '{s}'")
     elif args.command == "install":
         if BIN is None:
@@ -189,7 +199,7 @@ def main():
             v = meta.get('version')
             logger.warning((f"Script '{args.name}' already exists") + [f" (version: {v})", ""][v is None])
         else:
-            local_v = __version(_parse_metadata(script.read_text()).get('version') if script.exists() else "0.0.0")
+            local_v = __version(_parse_metadata(script.read_text()).get('version') if script.exists() else None)
             for cache, source, scripts in _iter_sources(args.source):
                 if args.name in scripts.keys():
                     link = scripts[args.name]['link']
@@ -197,8 +207,8 @@ def main():
                     content, meta = __download(link)
                     if content is None:
                         continue
-                    v = __version(meta.get('version', "0.0.0"))
-                    if v != (0, 0, 0) and v >= local_v:
+                    v = __version(meta.get('version'))
+                    if v >= local_v:
                         script.write_text(content)
                         cache[source][args.name].update(meta)
                         script.chmod(args.mode)
@@ -264,13 +274,12 @@ def main():
                                 s += "    - " + ("{: <%d}: {}" % maxl).format(k.strip('_').capitalize(), v) + "\n"
                         print(s)
     elif args.command == "update":
-        if SOURCES.exists():
-            with SOURCES.open() as f:
-                for l in f:
-                    source = l.strip(" \r\n")
-                    if source == "" or source.startswith("#"):
-                        continue
-                    _fetch_source(l)
+        if args.source:
+            for source in args.source:
+                _fetch_source(source)
+        elif SOURCES.exists():
+            for source in _get_sources_list():
+                _fetch_source(source)
         else:
             logger.warning(f"'{SOURCES}' does not exist")
 

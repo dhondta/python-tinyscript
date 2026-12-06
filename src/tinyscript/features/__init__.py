@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module containing Tinyscript's features.
 
 """

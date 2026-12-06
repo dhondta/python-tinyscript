@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Hash-related checking functions and argument types.
 
 """

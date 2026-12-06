@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for defining argument parser-related functions and objects.
 
 """
@@ -21,14 +20,30 @@ from .helpers.text import configure_docformat, gt
 
 __all__ = __features__ = ["parser", "initialize"]
 
-AT_EXIT_SET  = False
+AT_EXIT      = None
 BANNER_ARG   = None
 BANNER_FONT  = None
 BANNER_STYLE = {}
 
 
+def _arg(args, name, default=None):
+    """ Get the value of an option added by Tinyscript, taking its possible renaming (after a clash) into account. """
+    return getattr(args, args._collisions.get(name) or name, default)
+
+
+def _make_report(glob, report_func):
+    """ Generate the report from the elements returned by report_func, with the options of the report feature. """
+    from .report import Report
+    a = glob['args']
+    kw = {k: v for k in ["title", "filename", "css", "theme"] if (v := _arg(a, k)) is not None}
+    r = Report(*report_func(), logger=glob['logger'], **kw)
+    output = _arg(a, "output", "pdf")
+    # the PDF output always writes to a file while the other formats write to a file only if save_to_file is True
+    return getattr(r, output)() if output == "pdf" else getattr(r, output)(save_to_file=True)
+
+
 def _save_config(glob):
-    cf = glob['args'].write_config
+    cf = _arg(glob['args'], "write_config")
     if cf:
         with open(cf, 'w') as f:
             glob['parser']._config.write(f)
@@ -81,7 +96,7 @@ def initialize(add_banner=False,
     :param autocomplete:        add autocompletion with argcomplete
     """
     global parser
-    tokens = kwargs.get('command', sys.argv)
+    tokens = kwargs.pop('command', sys.argv)
     # handle backward-compatibility arguments
     exit_at_interrupt = kwargs.pop('exit_at_interrupt', None)
     if len(kwargs) > 0:
@@ -142,7 +157,7 @@ def initialize(add_banner=False,
     if add['config']:
         c = p.add_argument_group("config arguments")
         opt = c.add_argument("-r", "--read-config", action="config", help=gt("read args from a config file"),
-                             note=gt("this overrides other arguments"))
+                             note=gt("command-line arguments take precedence"))
         c.add_argument("-w", "--write-config", metavar="INI", help=gt("write args to a config file"))
         if noarg and noargs_action == "config":
             tokens[1:] = [opt.option_strings[-1], "config.ini"]
@@ -264,10 +279,7 @@ def initialize(add_banner=False,
         os.execvp(["sudo", "runas"][WINDOWS], exe + [sys.executable] + tokens)
     # 4) configure logging and get the main logger
     a = glob['args']
-    configure_logger(glob, multi_level_debug,
-                     getattr(a, a._collisions.get("relative", "relative"), False),
-                     getattr(a, a._collisions.get("logfile", "logfile"), None),
-                     getattr(a, a._collisions.get("syslog", "syslog"), None))
+    configure_logger(glob, multi_level_debug, _arg(a, "relative", False), _arg(a, "logfile"), _arg(a, "syslog"))
     # 5) configure features (with glob['args'] computed)
     for k in ['interact', 'notify', 'progress', 'step', 'time']:
         globals()[f'set_{k}_items'](glob)
@@ -302,12 +314,7 @@ def initialize(add_banner=False,
         if do_post_actions:
             if report_func is not None:
                 # generate the report only when exiting gracefully, just before at_graceful_exit
-                a = glob['args']
-                try:
-                    r = Report(*report_func(), title=a.title, filename=a.filename, css=a.css, logger=glob['logger'])
-                    getattr(r, a.output)(False)
-                except AttributeError:
-                    pass
+                _make_report(glob, report_func)
             t = glob['time_manager']
             if add['time'] and t._stats:
                 t.stats()
@@ -315,9 +322,11 @@ def initialize(add_banner=False,
         glob.get('at_exit', lambda: None)()
         from logging import shutdown
         shutdown()
-    if not AT_EXIT_SET:
-        atexit.register(__at_exit)
-        globals()['AT_EXIT_SET'] = False
+    # only keep the exit handler of the last call to initialize(...)
+    global AT_EXIT
+    if AT_EXIT is not None:
+        atexit.unregister(AT_EXIT)
+    atexit.register(AT_EXIT := __at_exit)
 
 
 parser = ProxyArgumentParser()

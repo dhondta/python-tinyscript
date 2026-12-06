@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Expression evaluation functions' tests.
 
 """
@@ -28,10 +27,7 @@ class TestHelpersExpressions(TestCase):
         self.assertRaises(NameError, eval2, "test + 1")
         # native blacklist of names
         for n in BL_BUILTINS:
-            try:
-                self.assertRaises(NameError, eval2, "%s('True')" % n)
-            except SyntaxError:
-                pass  # occurs with n="exec" under Python 2
+            self.assertRaises(NameError, eval2, "%s('True')" % n)
         # code objects
         self.assertRaises(TypeError, eval2, "test", {'test': compile("None", "<string>", "exec")})
         # common attacks (triggers ValueError: node 'Attribute' is not allowed)

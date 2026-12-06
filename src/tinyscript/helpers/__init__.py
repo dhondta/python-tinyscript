@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module containing various helper functions.
 
 """
@@ -8,7 +7,6 @@ from types import ModuleType
 from .attack import *
 from .classprop import *
 from .common import *
-from .compat import *
 from .constants import *
 from .data import *
 from .decorators import *
@@ -30,7 +28,6 @@ from .timeout import *
 from .attack import __features__ as _attack
 from .classprop import __features__ as _clsprop
 from .common import __features__ as _common
-from .compat import __features__ as _compat
 from .constants import __features__ as _csts
 from .data import __features__ as _data
 from .decorators import __features__ as _dec
@@ -84,7 +81,7 @@ ts = ModuleType("ts", """
       
     - Path-related helpers
       
-      Some useful path functions, enhanced from pathlib2.Path's one. It adds
+      Some useful path functions, enhanced from pathlib.Path's one. It adds
       various methods to Path and provides helpers for mirroring a path or
       creating a temporary one.
       
@@ -99,5 +96,5 @@ ts = ModuleType("ts", """
 for h in __helpers__:
     setattr(ts, h, globals()[h])
 
-__all__ = __features__ = ["colored", "pprint", "ts"] + _clsprop + _compat + _csts
+__all__ = __features__ = ["b", "colored", "ensure_str", "pprint", "reduce", "ts"] + _clsprop + _csts
 

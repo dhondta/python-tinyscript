@@ -37,7 +37,6 @@ This writes `my-tool.py` with placeholders marked by `TODO` comments:
 
     ```python
     #!/usr/bin/python3
-    # -*- coding: UTF-8 -*-
     from tinyscript import *
     # TODO: fill in imports
 

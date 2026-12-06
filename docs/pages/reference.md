@@ -87,7 +87,7 @@ These constants are read from the tool's global scope when `initialize(...)` run
 `NOTIFICATION_LEVEL` | `logging.SUCCESS` | minimum level of the notified log messages
 `NOTIFICATION_TIMEOUT` | `5` | display time of a notification, in seconds
 
-The [helpers](helpers.md#useful-constants-and-compatibility-functions) page lists the read-only constants provided by Tinyscript (`LINUX`, `WINDOWS`, `ADMIN`, `TTY`, ...).
+The [helpers](helpers.md#useful-constants-and-functions) page lists the read-only constants provided by Tinyscript (`LINUX`, `WINDOWS`, `ADMIN`, `TTY`, ...).
 
 -----
 

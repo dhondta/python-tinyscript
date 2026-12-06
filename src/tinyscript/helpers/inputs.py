@@ -1,10 +1,9 @@
-# -*- coding: UTF-8 -*-
 """Common utility functions.
 
 """
 from io import StringIO
 
-from .compat import ensure_str
+from .common import ensure_str
 from .constants import *
 from .data.types import is_function, is_str
 from ..preimports import colorful, os, re, signal, sys
@@ -279,7 +278,7 @@ def user_input(prompt="", choices=None, default=None, choices_str=None, default_
         ui = None
 
 
-class _Text(object):
+class _Text:
     """ Dummy Text class for storing StringIO's content before closing it. """
     def __repr__(self):
         return str(self)
@@ -288,7 +287,7 @@ class _Text(object):
         return self.text
 
 
-class Capture(object):
+class Capture:
     """ Context manager for capturing stdout and stderr. """
     def __init__(self, out=None, err=None):
         # backup original output file handles
@@ -327,7 +326,7 @@ class Capture(object):
         os.close(self.__devnull)
 
 
-class Redirect(object):
+class Redirect:
     """ Context manager for capturing stdout and stderr. """
     def __init__(self, out=None, err=None):
         # backup original output file handles

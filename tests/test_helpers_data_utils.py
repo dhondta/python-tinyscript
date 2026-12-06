@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Data utility functions' tests.
 
 """

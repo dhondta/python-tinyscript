@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Subpackage containing data-related helper functions.
 
 """

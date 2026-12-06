@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Stepping module assets' tests.
 
 """

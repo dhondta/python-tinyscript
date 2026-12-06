@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Timeout-related functions.
 
 """
@@ -11,7 +10,7 @@ from ..preimports import signal
 __all__ = __features__ = ["timeout", "Timeout"]
 
 
-class Timeout(object):
+class Timeout:
     """ Timeout context manager.
     
         :param seconds: number of seconds before raising the timeout

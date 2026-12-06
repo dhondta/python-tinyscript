@@ -62,7 +62,6 @@ $ tsm new my-script
 
 $ cat my-script.py
 #!/usr/bin/python3
-# -*- coding: UTF-8 -*-
 from tinyscript import *
 # TODO: fill in imports
 
@@ -119,7 +118,7 @@ $ tsm add-source https://example.com/sources.list --fetch
 
 ## Updating the scripts inventory
 
-`update` downloads every source of `sources.conf` and caches the links to their scripts. Run it before `list`, `search` or `install`.
+`update` downloads every source of `sources.conf` and caches the links to their scripts. Run it before `list`, `search` or `install`. With `-s`/`--source`, it only downloads the given sources, which don't need to be in `sources.conf`.
 
 ```console
 $ tsm update

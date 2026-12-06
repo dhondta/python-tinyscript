@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Test utility functions.
 
 """
@@ -13,10 +12,7 @@ from time import sleep
 from tinyscript.helpers import failsafe, Path, WINDOWS
 from tinyscript.argreparse import ArgumentParser
 from unittest import TestCase
-try:
-    from unittest.mock import patch as mock_patch
-except ImportError:
-    from mock import patch as mock_patch
+from unittest.mock import patch as mock_patch
 
 
 __all__ = ["args", "dirname", "dummy_function", "dummy_lambda", "dummy_sleep", "exists", "join", "logger", "logging",
@@ -89,7 +85,7 @@ def touch(*filenames):
             f.write("")
 
 
-class FakeLogRecord(object):
+class FakeLogRecord:
     """ Fake log record class for testing logging. """
     def __init__(self):
         self.exc_info        = None
@@ -106,7 +102,7 @@ class FakeLogRecord(object):
         return ""
 
 
-class FakeNamespace(object):
+class FakeNamespace:
     """ Fake namespace class for testing parsing. """
     _collisions = {}
 
@@ -114,7 +110,7 @@ class FakeNamespace(object):
 class _FakeParserAction(Action):
     """ Fake parser action class for testing parsing. """
     def __init__(self, *args, **kwargs):
-        super(_FakeParserAction, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def __call__(self, *args, **kwargs):
         pass

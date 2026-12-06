@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Dictionary assets' tests.
 
 """
@@ -7,11 +6,11 @@ from tinyscript.helpers.docstring import *
 from utils import *
 
 
-class _Example1(object):
+class _Example1:
     pass
 
 
-class _Example2(object):
+class _Example2:
     """
     This is a test multi-line long 
      description.

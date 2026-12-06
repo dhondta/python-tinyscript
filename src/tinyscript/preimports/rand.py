@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for enhancing random preimport.
 
 """
@@ -7,7 +6,7 @@ import random
 import string
 import struct
 
-from ..helpers.compat import b
+from ..helpers.common import b
 from ..helpers.data import *
 
 
@@ -56,7 +55,7 @@ def __randstr(n=8, alphabet=string.ascii_lowercase+string.ascii_uppercase+string
 random.randstr = __randstr
 
 
-class __Base(object):
+class __Base:
     """ Class holding some common methods for other classes of this module. """
     def next_block(self, output_format="str", update=True):
         """

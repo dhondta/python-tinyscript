@@ -1,11 +1,10 @@
-# -*- coding: UTF-8 -*-
 """Common utility functions.
 
 """
 from itertools import permutations, product
 from string import digits, printable, punctuation
 
-from .compat import b, ensure_str
+from .common import b, ensure_str
 from .data import is_file, is_list, is_str
 from ..preimports import re
 

@@ -1,11 +1,10 @@
-# -*- coding: UTF-8 -*-
 """Common utility functions for data.
 
 """
 from math import log
 
 from .types import *
-from ..compat import ensure_str
+from ..common import ensure_str
 from ...preimports import ast, random, re
 
 for _m in ["binascii", "patchy"]:

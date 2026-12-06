@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Common checking functions and argument types.
 
 """

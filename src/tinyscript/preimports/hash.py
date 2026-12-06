@@ -1,11 +1,10 @@
-# -*- coding: UTF-8 -*-
 """Module for enhancing hashlib preimport.
 
 """
 import hashlib
 from os.path import expanduser, isfile
 
-from ..helpers.compat import b
+from ..helpers.common import b
 
 
 def hash_file(filename, algo="sha256"):

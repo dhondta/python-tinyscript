@@ -266,13 +266,13 @@ When `True`, `-h` only displays the usage line and `--help` shows the full help 
 The `note` keyword argument of `add_argument` adds a line starting with `NB:` under the help of the argument:
 
 ```python
-parser.add_argument("-r", "--read-config", help="read args from a config file", note="this overrides other arguments")
+parser.add_argument("-r", "--read-config", help="read args from a config file", note="command-line arguments take precedence")
 ```
 
 ```console
   -r INI, --read-config INI
                         read args from a config file (default: None)
-                         NB: this overrides other arguments
+                         NB: command-line arguments take precedence
 ```
 
 -----

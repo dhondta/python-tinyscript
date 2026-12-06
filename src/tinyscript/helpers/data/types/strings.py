@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """String-related checking functions and argument types.
 
 """

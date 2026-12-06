@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Config-related checking functions and argument types.
 
 """

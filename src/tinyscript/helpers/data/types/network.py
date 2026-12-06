@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Network-related checking functions and argument types.
 
 """
@@ -252,6 +251,10 @@ def __url(url, fail=True):
     link, reqpath = link if len(link) == 2 else (link[0], "")
     link = link.split("@")
     auth, domain = link if len(link) == 2 else ("", link[0])
+    # strip the port number, if any
+    host, _, port = domain.rpartition(":")
+    if host and port.isdigit() and 0 < int(port) < 65536:
+        domain = host
     if not is_domain(domain):
         if fail:
             raise ValueError("Not a valid URL (bad domain)")

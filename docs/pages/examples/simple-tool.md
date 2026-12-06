@@ -8,7 +8,6 @@ Very basic tool, using the demonstration feature when no argument is given. It a
 
 ```python
 #!/usr/bin/python3
-# -*- coding: UTF-8 -*-
 __author__ = "John Doe"
 __version__ = "1.0"
 __copyright__ = "AGPLv3 (http://www.gnu.org/licenses/agpl.html)"

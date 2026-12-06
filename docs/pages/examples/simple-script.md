@@ -8,7 +8,6 @@ Very basic script, with no particular feature used.
 
 ```python
 #!/usr/bin/python3
-# -*- coding: UTF-8 -*-
 from tinyscript import *
 
 

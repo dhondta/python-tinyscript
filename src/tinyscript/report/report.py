@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for defining Report.
 
 """
@@ -29,7 +28,7 @@ class Report(list):
         self.theme = options.get('theme', "default")
         if self.theme not in self.themes:
             raise ValueError("PDF report CSS theme does not exist")
-        self.css = options.get('css', join(dirname(abspath(__file__)), "{}.css".format(self.theme)))
+        self.css = options.get('css') or join(dirname(abspath(__file__)), "{}.css".format(self.theme))
         self.css = abspath(self.css)
         if not isfile(self.css):
             raise ValueError("PDF report CSS file does not exist")
@@ -66,7 +65,7 @@ class Report(list):
         for p in pieces:
             p = self.__handle(p)
             if p:
-                super(Report, self).append(p)
+                super().append(p)
     
     def clear(self):
         self.__counts = {}
@@ -95,13 +94,13 @@ class Report(list):
     def insert(self, index, piece):
         p = self.__handle(piece)
         if p:
-            super(Report, self).insert(index, p)
+            super().insert(index, p)
     
     def prepend(self, *pieces):
         for p in pieces[::-1]:
             p = self.__handle(p)
             if p:
-                super(Report, self).insert(0, p)
+                super().insert(0, p)
     
     @property
     def counts(self):

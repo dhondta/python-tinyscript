@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Deprecation warnings, for use when no backward-compatibility provided.
 
 """

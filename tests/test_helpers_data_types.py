@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Custom type validations' tests.
 
 """
@@ -115,10 +114,8 @@ class TestHelpersDataTypes(TestCase):
         for i in [2.0, 3, 5, 7, 11.0, 113]:
             self.assertEqual(prime_number(i), i)
         for il, ol in [("a,b,c", ["a","b","c"]), ("[1,2,3]", [1,2,3]), ("(a,b)", ["a","b"]), ("(a,", ["(a",""]),
-                       ("1,2]", [1,"2]"]), (1, [1])]:
+                       ("1,2]", [1,"2]"]), (1, [1]), ({"a"}, [{"a"}])]:
             self.assertEqual(values_list(il), ol)
-            # note: ({"a"}, [{"a"}]) will fail in Python2 as ast.literal_eval will not be able to parse "set(['a'])",
-            #        the representation of {"a"} (while in Python3, it succeeds)
     
     def test_config_related_types(self):
         INI    = '[section1]\ntest = "data"\nbool = true\n\n[section2]\ntest = "data"'
@@ -170,6 +167,9 @@ class TestHelpersDataTypes(TestCase):
         self.assertRaises(ValueError, hostname, "www.example-.com")
         self.assertIsNotNone(url("http://www.example.com"))
         self.assertIsNotNone(url("http://john:doe@www.example.com/path?p=true"))
+        self.assertIsNotNone(url("http://www.example.com:8080/path"))
+        self.assertIsNotNone(url("http://127.0.0.1:8000/path"))
+        self.assertRaises(ValueError, url, "http://www.example.com:99999/path")
         self.assertRaises(ValueError, url, "bad_url")
         self.assertRaises(ValueError, url, "A" * 2050)
         self.assertRaises(ValueError, url, "A" * 40 + "://example.com")
@@ -300,6 +300,7 @@ class TestHelpersDataTypes(TestCase):
         self.assertTrue(is_hostname("www.example.com"))
         self.assertTrue(is_url("http://www.example.com"))
         self.assertTrue(is_url("http://john:doe@www.example.com/path?p=true"))
+        self.assertTrue(is_url("http://john:doe@www.example.com:8080/path"))
         self.assertFalse(is_url("http:/example.com"))
         self.assertFalse(is_url("http://www.example-.com/"))
         self.assertFalse(is_url("A" * 40 + "://example.com"))

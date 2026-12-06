@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Subpackage containing type validation functions and argument types.
 
 """

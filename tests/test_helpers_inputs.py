@@ -1,9 +1,8 @@
-# -*- coding: UTF-8 -*-
 """Input functions' tests.
 
 """
 from tinyscript.features.loglib import logger as ts_logger
-from tinyscript.helpers.compat import b
+from tinyscript.helpers.common import b
 from tinyscript.helpers.constants import TTY
 from tinyscript.helpers.inputs import *
 from tinyscript.helpers.inputs import _keyboard

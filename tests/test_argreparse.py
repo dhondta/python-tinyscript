@@ -1,10 +1,9 @@
-# -*- coding: UTF-8 -*-
 """Argreparse module assets' tests.
 
 """
-from sys import version_info
 from tinyscript.argreparse import *
 from tinyscript.argreparse import HelpFormatter, _NewSubParsersAction
+from tinyscript.helpers.text import configure_docformat
 
 from utils import *
 
@@ -192,9 +191,8 @@ class TestArgreparse(TestCase):
     def test_parser_error(self):
         self.p.add_argument("test")
         self.assertRaises(SystemExit, self.p.parse_args)
-        if version_info >= (3, 8):
-            self.assertIsNone(self.p._check_requirements("BAD_REQUIRES_DICT"))
-            self.assertRaises(RequirementError, self.p._check_requirements, {'tinyscript': "==0"})   
+        self.assertIsNone(self.p._check_requirements("BAD_REQUIRES_DICT"))
+        self.assertRaises(RequirementError, self.p._check_requirements, {'tinyscript': "==0"})
     
     def test_parser_subparsers(self):
         subparsers = self.p.add_subparsers(dest="command")
@@ -240,3 +238,46 @@ class TestArgreparse(TestCase):
             pap.add_argument("test", help="test")
             pap.reset()
 
+    
+    def test_contributor_with_email_only(self):
+        ArgumentParser._globals_dict = dict(FIXTURES, __contributors__=[{'email': "only.email@example.com"}])
+        try:
+            self.assertIn("only.email@example.com", ArgumentParser().description)
+        finally:
+            ArgumentParser._globals_dict = FIXTURES
+    
+    def test_missing_requirement(self):
+        self.assertRaises(RequirementError, self.p._check_requirements, {'not-an-installed-package': ">=1.0"})
+        self.assertRaises(RequirementError, self.p._check_requirements, {'pip': ">=1000.0"})
+        self.p._check_requirements({'pip': ">=1.0"})
+    
+    def test_parse_known_args_from_sys_argv(self):
+        sys.argv[1:] = ["--opt", "test"]
+        self.p.add_argument("--opt")
+        args, unknown = self.p.parse_known_args()
+        self.assertEqual(args.opt, "test")
+        self.assertEqual(unknown, [])
+    
+    def test_marker_in_option_with_equal_sign(self):
+        p = ArgumentParser(command="test-tool --opt1 test --opt2=<opt1>")
+        p.add_argument("--opt1")
+        p.add_argument("--opt2")
+        args = p.parse_args()
+        self.assertEqual(args.opt2, "test")
+        self.assertIn("--opt2=test", p._tokens)
+    
+    def test_styled_help_with_blank_line(self):
+        ArgumentParser._globals_dict = dict(FIXTURES, __docformat__="md")
+        try:
+            p = ArgumentParser()
+            p.add_argument("--opt", help="first line\n\nthird line")
+            self.assertIn("third line", p.format_help())
+        finally:
+            ArgumentParser._globals_dict = FIXTURES
+            configure_docformat(FIXTURES)
+    
+    def test_private_attributes_not_in_config(self):
+        self.p.add_argument("--opt", default="test")
+        self.p.parse_args()
+        self.assertEqual(ArgumentParser._config.get("main", "opt"), "test")
+        self.assertNotIn("_command", ArgumentParser._config.options("main"))

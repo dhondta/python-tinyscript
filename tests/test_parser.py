@@ -1,10 +1,10 @@
-# -*- coding: UTF-8 -*-
 """Parser module assets' tests.
 
 """
 from tinyscript import *
 from tinyscript.parser import *
-from tinyscript.parser import _save_config, ProxyArgumentParser
+import atexit
+from tinyscript.parser import _make_report, _save_config, ProxyArgumentParser
 
 from utils import *
 
@@ -30,6 +30,8 @@ class TestParser(TestCase):
     @classmethod
     def tearDownClass(cls):
         sys.argv[1:] = cls.argv  # restore input arguments
+        # do not run the exit handler of the last initialization (e.g. generating a report) when the tests end
+        atexit.unregister(sys.modules['tinyscript.parser'].AT_EXIT)
     
     def setUp(self):
         global parser
@@ -230,3 +232,102 @@ class TestParser(TestCase):
         self.assertFalse(hasattr(args, "theme"))
         self.assertFalse(hasattr(args, "filename"))
 
+    
+    def test_command_keyword_argument(self):
+        sys.argv[1:] = []
+        parser.add_argument("--opt")
+        initialize(command=["test-tool", "--opt", "test"])
+        self.assertEqual(args.opt, "test")
+    
+    def test_renamed_options_with_subcommand(self):
+        sys.argv[1:] = ["subtest"]
+        parser.add_argument("-r", "--relative", help="clashes with the option of ext_logging")
+        parser.add_subparsers(dest="command").add_parser("subtest", help="subcommand")
+        initialize(ext_logging=True)
+        self.assertEqual(args.command, "subtest")
+        self.assertEqual(args._collisions.get("relative"), "relative_time")
+        self.assertFalse(args.relative_time)
+    
+    def test_read_config_missing_store_const(self):
+        temp_stdout(self)
+        with open(INI, 'w') as f:
+            f.write("[main]\n")
+        sys.argv[1:] = ["-r", INI]
+        parser.add_argument("-c", "--const", action="store_const", const=1)
+        initialize(add_config=True)
+        self.assertIsNone(args.const)
+        remove(INI)
+    
+    def test_write_config_without_private_attributes(self):
+        sys.argv[1:] = ["--arg1", "test", "-w", INI]
+        parser.add_argument("-a", "--arg1")
+        initialize(add_config=True)
+        _save_config(globals())
+        with open(INI) as f:
+            ini = f.read()
+        self.assertIn("arg1 = test", ini)
+        self.assertNotIn("_command", ini)
+        remove(INI)
+    
+    def test_single_exit_handler(self):
+        sys.argv[1:] = []
+        handlers = []
+        unregister = lambda f: handlers.remove(f) if f in handlers else None
+        with mock_patch("atexit.register", handlers.append), mock_patch("atexit.unregister", unregister):
+            for _ in range(2):
+                globals()['parser'] = proxy_parser  # initialize(...) replaces the proxy parser with the real one
+                initialize()
+        self.assertEqual(len(handlers), 1)
+    
+    def test_report_generation(self):
+        global parser
+        temp_stdout(self)
+        report = tmpf("report", "")[:-1]
+        for fmt in ["md", "pdf"]:
+            parser = proxy_parser  # initialize(...) replaces the proxy parser with the real one
+            sys.argv[1:] = ["--output", fmt, "--filename", report, "--title", "Test"]
+            initialize(report_func=lambda: (Title("Test"), Text("test")))
+            _make_report(globals(), lambda: (Title("Test"), Text("test")))
+            self.assertTrue(exists(f"{report}.{fmt}"))
+            remove(f"{report}.{fmt}")
+    
+    def test_config_with_subcommands(self):
+        global parser
+        temp_stdout(self)
+        def _parser():
+            parser.add_argument("--x", default="a")
+            sp = parser.add_subparsers(dest="cmd")
+            run = sp.add_parser("run", help="run")
+            run.add_argument("--foo")
+            fast = run.add_subparsers(dest="mode").add_parser("fast", help="fast")
+            fast.add_argument("-n", type=int, default=1)
+            sp.add_parser("other", help="other").add_argument("--bar")
+        expected = {'x': "b", 'cmd': "run", 'foo': "bar", 'mode': "fast", 'n': 3}
+        # write the config: each option goes to the section of its parser
+        sys.argv[1:] = ["--x", "b", "-w", INI, "run", "--foo", "bar", "fast", "-n", "3"]
+        _parser()
+        initialize(add_config=True)
+        self.assertEqual({k: getattr(args, k) for k in expected}, expected)
+        _save_config(globals())
+        from configparser import ConfigParser
+        ini = ConfigParser()
+        ini.read(INI)
+        self.assertEqual({s: dict(ini[s]) for s in ini.sections()},
+                         {'main': {'x': "b", 'cmd': "run"}, 'run': {'foo': "bar", 'mode': "fast"}, 'fast': {'n': "3"}})
+        # read it back, without being asked for any input
+        parser = proxy_parser
+        sys.argv[1:] = ["-r", INI]
+        _parser()
+        with mock_patch("tinyscript.argreparse.user_input", side_effect=AssertionError("input asked")):
+            initialize(add_config=True)
+        self.assertEqual({k: getattr(args, k) for k in expected}, expected)
+        # an optional subcommand that is not in the config file is not asked for either
+        with open(INI, 'w') as f:
+            f.write("[main]\nx = z\n")
+        parser = proxy_parser
+        sys.argv[1:] = ["-r", INI]  # reading the config removed these tokens
+        _parser()
+        with mock_patch("tinyscript.argreparse.user_input", side_effect=AssertionError("input asked")):
+            initialize(add_config=True)
+        self.assertEqual((args.x, args.cmd), ("z", None))
+        remove(INI)

@@ -1,5 +1,4 @@
-# -*- coding: UTF-8 -*-
-"""Pathlib2 extension tests.
+"""Path extension tests.
 
 """
 import py_compile
@@ -30,7 +29,7 @@ class TestHelpersPath(TestCase):
         f.write_bytes(b"#!/usr/bin/python3\nimport os")
         py_compile.compile(str(f))
         m.joinpath("__pycache__").joinpath("not-cached.pyc").touch()
-        MODULE.write_text("#!/usr/bin/python3\nimport os\n\nclass Test(object):\n   pass\n\n"
+        MODULE.write_text("#!/usr/bin/python3\nimport os\n\nclass Test:\n   pass\n\n"
                           "def test(): pass #TODO: test")
         FILE = PATH.joinpath("test.txt")
         FILE.touch()

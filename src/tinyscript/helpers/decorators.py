@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Decorators for classes and methods.
 
 """
@@ -34,7 +33,7 @@ def applicable_to(*classes):
                     g = {'__name__': "__main__"}
                     exec("class IncompatibleClassError(Exception): pass", g)
                     raise g['IncompatibleClassError'](msg)
-                super(NewClass, self).__init__(*args, **kwargs)
+                super().__init__(*args, **kwargs)
         return NewClass
     return _wrapper
 

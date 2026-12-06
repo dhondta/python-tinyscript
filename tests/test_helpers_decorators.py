@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Decorators' tests.
 
 """
@@ -7,16 +6,16 @@ from tinyscript.helpers.decorators import *
 from utils import *
 
 
-class GoodClass(object):
+class GoodClass:
     pass
 
 
-class BadClass(object):
+class BadClass:
     pass
 
 
 @applicable_to(GoodClass)
-class EmptyMixin(object):
+class EmptyMixin:
     pass
 
 

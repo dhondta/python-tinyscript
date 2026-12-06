@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Common constants.
 
 """
@@ -20,8 +19,7 @@ ADMIN = USER == ["root", "Administrator"][WINDOWS]
 __all__ += ["ENCODING", "LANGUAGE"]
 LANGUAGE, ENCODING = getlocale()
 
-__all__ += ["IPYTHON", "JUPYTER", "JYTHON", "PYPY", "TTY"]
-JYTHON  = sys.platform.startswith("java")
+__all__ += ["IPYTHON", "JUPYTER", "PYPY", "TTY"]
 PYPY    = hasattr(sys, "pypy_version_info")
 TTY     = sys.stdout.isatty()
 try:

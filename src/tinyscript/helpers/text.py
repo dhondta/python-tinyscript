@@ -1,10 +1,9 @@
-# -*- coding: UTF-8 -*-
 """Module for text-related utility functions.
 
 """
 from gettext import gettext as gt
 
-from .compat import b
+from .common import b
 from .data.transform.common import str2hex
 from .data.types.network import is_email, is_url
 from ..preimports import colorful, re, string

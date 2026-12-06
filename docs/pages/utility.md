@@ -222,8 +222,25 @@ initialize(...
 
 This adds two options:
 
-- `-r`, `--read-config`: the INI file to read the arguments from (overrides the other arguments);
+- `-r`, `--read-config`: the INI file to read the arguments from (the arguments given on the command line take precedence);
 - `-w`, `--write-config`: the INI file to write the arguments of the current execution to, at the end of the execution.
+
+The arguments of the main parser are in the `[main]` section, with the chosen subcommand, if any. The arguments of a subcommand are in a section named after it. For example, `tool.py --x b -w tool.ini run --foo bar fast -n 3` writes:
+
+```ini
+[main]
+x = b
+cmd = run
+
+[run]
+foo = bar
+mode = fast
+
+[fast]
+n = 3
+```
+
+When a required argument is missing from the file, its value is asked for. An optional subcommand that is missing from the file is not used.
 
 !!! note "As a `noargs_action`"
 
@@ -310,7 +327,7 @@ This adds the following options:
 - `--theme`: the stylesheet theme (overridden by `--css`);
 - `--filename`: the report filename.
 
-The report is generated when the execution ends normally, or after an interrupt if `post_actions=True` (the default).
+The report is generated when the execution ends normally, or after an interrupt if `post_actions=True` (the default). It is written to `FILENAME.FORMAT` (`report.pdf` by default). An existing PDF file is overwritten; for the other formats, `-2`, `-3`, ... is appended to the name instead.
 
 For more information, see [Report generation](reporting.md).
 

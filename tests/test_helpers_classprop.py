@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Classproperty tests.
 
 """
@@ -7,7 +6,7 @@ from tinyscript.helpers.classprop import *
 from utils import TestCase
 
 
-class UselessClass(object):
+class UselessClass:
     _val1 = None
     
     def __init__(self):

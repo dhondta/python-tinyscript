@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Common utility functions.
 
 """
@@ -6,12 +5,53 @@ import builtins
 from string import printable
 from urllib.parse import urlparse, parse_qs as urlparse_query
 
-from .compat import b
 from .constants import WINDOWS
 
 
 __all__ = __features__ = ["dateparse", "human_readable_size", "is_admin", "set_exception", "strings",
                           "strings_from_file", "urlparse", "urlparse_query", "xor", "xor_file", "withrepr", "zeropad"]
+# these are exported in the global scope by "from tinyscript import *", not in the 'ts' namespace
+__all__ = __features__ + ["b", "ensure_str", "reduce"]
+
+
+def b(s):
+    """ Convert a string to bytes (Latin-1, else UTF-8) ; other objects are returned as is. """
+    for encoding in ["latin-1", "utf-8"]:
+        try:
+            return s.encode(encoding)
+        except (AttributeError, UnicodeEncodeError):
+            pass
+    return s
+
+
+def ensure_str(s, encoding='utf-8', errors='strict'):
+    """ Convert bytes to a string (with the given encoding, else Latin-1) ; a string is returned as is. """
+    if isinstance(s, bytes):
+        try:
+            return s.decode(encoding, errors)
+        except (UnicodeDecodeError, LookupError):
+            return s.decode("latin-1")
+    elif not isinstance(s, str):
+        raise TypeError("not expecting type '%s'" % type(s))
+    return s
+
+
+_initial_missing = object()
+
+def reduce(function, sequence, initial=_initial_missing, stop=None):
+    """ Similar to functools.reduce, but with a stop condition.
+    reduce(function, sequence[, initial, stop]) -> value """
+    it = iter(sequence)
+    try:
+        value = next(it) if initial is _initial_missing else initial
+    except StopIteration:
+        raise TypeError("reduce() of empty sequence with no initial value") from None
+    for element in it:
+        v = function(value, element)
+        if stop and stop(v):
+            break
+        value = v
+    return value
 
 
 def human_readable_size(size, precision=0, sep=" "):
@@ -219,7 +259,7 @@ def zeropad(length, default="\x00"):
 
 
 # https://stackoverflow.com/questions/10875442/possible-to-change-a-functions-repr-in-python
-class __reprwrapper(object):
+class __reprwrapper:
     def __init__(self, repr, func):
         from functools import update_wrapper
         self._repr, self._func = repr, func

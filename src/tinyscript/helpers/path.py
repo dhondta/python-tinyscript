@@ -1,12 +1,11 @@
-# -*- coding: UTF-8 -*-
-"""Path-oriented structures derived from pathlib2.Path.
+"""Path-oriented structures derived from pathlib.Path.
 
 """
 import errno
 import importlib
 import sys
 from mimetypes import guess_type
-from pathlib2 import Path as BasePath
+from pathlib import Path as BasePath
 from shutil import copy, copy2, copytree, rmtree
 from tempfile import gettempdir, NamedTemporaryFile as TempFile
 
@@ -24,30 +23,56 @@ DOUBLE_EXT = re.compile(r"^(.*?)(\.tar\.(?:br|bz2?|gz|lpaq|lzo?|xz|zst|Z))$")
 MARKER     = "#TODO:"
 
 
+# from Python 3.12, pathlib initializes a path in __init__ (and no more in __new__) and makes derived paths (e.g. with
+#  joinpath) by calling the class with the new path segments
+_INIT_PATHLIB = sys.version_info >= (3, 12)
+
+
 class Path(BasePath):
-    """ Extension of the base class Path from pathlib2.
+    """ Extension of the base class Path from pathlib.
     
     :param expand: expand user's path
     :param create: create the directory if it doesn't exist
     :param touch:  create the file if it doesn't exist (mutually exclusive with 'create')
     """
-    _flavour = BasePath()._flavour  # fix to AttributeError
+    if not _INIT_PATHLIB:
+        _flavour = type(BasePath())._flavour  # before Python 3.12, a subclass of pathlib.Path needs the OS flavour
     
     def __new__(cls, *parts, **kwargs):
         expand = kwargs.pop("expand", False)
         create = kwargs.pop("create", False)
         touch  = kwargs.pop("touch", False)
-        p = super(Path, cls).__new__(cls, *parts, **kwargs)
-        if expand:
-            p = super(Path, cls).__new__(cls, str(p.expanduser().absolute()), **kwargs)
         if create and touch:
             raise ValueError("Conflicting options ; 'create' creates a folder while 'touch' creates a file")
-        elif (create or touch) and not p.exists():
+        if expand:
+            parts = (str(BasePath(*parts).expanduser().absolute()), )
+        p = cls._new(*parts)
+        if (create or touch) and not p.exists():
             if create:
                 p.mkdir(parents=True)
             elif touch:
                 p.touch()
         return p
+    
+    if _INIT_PATHLIB:
+        def __init__(self, *args, **kwargs):
+            """ Do nothing, as the instance is initialized by __new__, where the subclasses already use it (and as
+                 __init__ receives the keyword-arguments of the subclasses). """
+            pass
+        
+        def with_segments(self, *segments):
+            """ Make a derived path of the same class without calling its __new__, whose arguments may differ (e.g.
+                 ConfigPath), like pathlib did before Python 3.12. """
+            return type(self)._new(*segments)
+    
+    @classmethod
+    def _new(cls, *parts):
+        """ Make an initialized instance of the class from path segments, without calling cls.__new__. """
+        if _INIT_PATHLIB:
+            p = object.__new__(cls)
+            BasePath.__init__(p, *parts)
+            return p
+        return BasePath.__new__(cls, *parts)
     
     @property
     def basename(self):
@@ -109,7 +134,7 @@ class Path(BasePath):
         try:
             return DOUBLE_EXT.search(self.basename).group(1)
         except AttributeError:
-            return super(Path, self).stem
+            return super().stem
     
     @property
     def suffix(self):
@@ -117,7 +142,7 @@ class Path(BasePath):
         try:
             return DOUBLE_EXT.search(self.basename).group(2)
         except AttributeError:
-            return super(Path, self).suffix
+            return super().suffix
     
     @property
     def text(self):
@@ -132,7 +157,7 @@ class Path(BasePath):
             return f.write(str(data))
     
     def append_bytes(self, data):
-        """ Allows to append bytes to the file, as only write_bytes is available in pathlib2, overwriting the former
+        """ Allows to append bytes to the file, as only write_bytes is available in pathlib, overwriting the former
              bytes at each write. """
         with self.open(mode='ab') as f:
             return f.write(memoryview(data))
@@ -147,7 +172,7 @@ class Path(BasePath):
             self.append_line(line)
     
     def append_text(self, text, encoding=None, errors=None):
-        """ Allows to append text to the file, as only write_text is available in pathlib2, overwriting the former text
+        """ Allows to append text to the file, as only write_text is available in pathlib, overwriting the former text
              at each write. """
         return self.__add_text(text, 'a', encoding, errors)
     
@@ -358,7 +383,7 @@ class ConfigPath(Path):
         path = os.path.join(os.environ['LOCALAPPDATA'], [app, app + ".conf"][isfile]) if WINDOWS else \
                os.path.join("Library", "Application Support", [app, app + ".conf"][isfile]) if DARWIN else \
                [os.path.join(".config", app.lower()), "." + app.lower() + ".conf"][isfile]
-        self = super(ConfigPath, cls).__new__(cls, os.path.join("~", path), **kwargs)
+        self = super().__new__(cls, os.path.join("~", path), **kwargs)
         self._isfile = isfile
         return self
 
@@ -374,7 +399,7 @@ class CredentialsPath(Path):
     """
     def __new__(cls, *parts, **kwargs):
         kwargs['create'], kwargs['expand'] = False, True
-        self = super(CredentialsPath, cls).__new__(cls, *parts, **kwargs)
+        self = super().__new__(cls, *parts, **kwargs)
         if self.exists() and self.is_dir():
             self = self.joinpath("creds.txt")
         self.dirname.mkdir(exist_ok=True)
@@ -451,7 +476,7 @@ class MirrorPath(Path):
     :param source:      source folder from which the structure is mirrored
     """
     def __new__(cls, destination, source=None, **kwargs):
-        self = super(MirrorPath, cls).__new__(cls, destination, **kwargs)
+        self = super().__new__(cls, destination, **kwargs)
         if source is not None:
             self.mirror(source)
         return self
@@ -477,7 +502,7 @@ class MirrorPath(Path):
 
 class ProjectPath(Path):
     def __new__(cls, root=".", structure=None, **kwargs):
-        self = super(ProjectPath, cls).__new__(cls, root, **kwargs)
+        self = super().__new__(cls, root, **kwargs)
         if self.mime_type == "application/zip":
             self.is_archive = True
         elif self.is_file():
@@ -556,8 +581,9 @@ class ProjectPath(Path):
             try:
                 with p.open() as f:
                     for i, l in enumerate(f):
-                        if "class " in l:
-                            current_cls = l.split("class ")[1].split("(")[0].strip()
+                        # the class name ends before the bases or the colon (a class may have no base)
+                        if (m := re.match(r"\s*class\s+(\w+)", l)):
+                            current_cls = m.group(1)
                         if "def " in l:
                             line_number = str(i + 1)
                         match = re.search(pattern, l)
@@ -588,7 +614,7 @@ class ProjectPath(Path):
 class PythonPath(Path):
     """ Path extension for handling the dynamic import of Python modules. """
     def __init__(self, path, remove_cache=False, ignore_main=True):
-        super(PythonPath, self).__init__()
+        super().__init__()
         if remove_cache:
             for p in self.walk(filter_func=lambda x: x.is_dir() and x.basename == "__pycache__"):
                 p.remove(False)
@@ -698,12 +724,12 @@ class TempPath(Path):
             kw["length"]   = kwargs.pop("length", 0)
             kw["alphabet"] = kwargs.pop("alphabet", "0123456789abcdef")
             if kw["length"] > 0:
-                return super(TempPath, cls).__new__(cls, p.generate(**kw), **kwargs)
-            return super(TempPath, cls).__new__(cls, p, **kwargs)
+                return super().__new__(cls, p.generate(**kw), **kwargs)
+            return super().__new__(cls, p, **kwargs)
         else:
             sp = p.joinpath(*parts)
             if sp.is_under(p):
-                return super(TempPath, cls).__new__(cls, sp, **kwargs)
+                return super().__new__(cls, sp, **kwargs)
             raise ValueError("The given path shall be under '{}'".format(p))
     
     def tempdir(self, dirname=None, **kwargs):

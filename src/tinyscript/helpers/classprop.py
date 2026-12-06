@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Class property.
 
 """
@@ -12,7 +11,7 @@ def classproperty(f):
 
 
 # inspired from: https://stackoverflow.com/questions/5189699/how-to-make-a-class-property
-class ClassProperty(object):
+class ClassProperty:
     """ ClassProperty class for implementing @classproperty. """
     def __init__(self, fget=None, fset=None, doc=None):
         self.fget = fget

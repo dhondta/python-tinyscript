@@ -1,9 +1,8 @@
-# -*- coding: UTF-8 -*-
 """Common data transformation functions.
 
 """
 from ..types import is_bin, is_bytes, is_hex, is_int, is_list, is_pos_int, is_str
-from ...compat import b, ensure_str
+from ...common import b, ensure_str
 
 for _m in ["binascii", "functools", "math"]:
     lazy_load_module(_m)

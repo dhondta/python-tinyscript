@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for defining logging-related constants and objects.
 
 """

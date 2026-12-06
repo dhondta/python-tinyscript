@@ -1,13 +1,12 @@
 # Helper Functions & Classes
 
-## Useful constants and compatibility functions
+## Useful constants and functions
 
 Tinyscript provides some predefined boolean constants, handy in some use cases:
 
 **Name** | **Description**
 --- | ---
 `DARWIN` | Darwin platform
-`JYTHON` | Java implementation of Python
 `LINUX` | Linux platform
 `PYPY` | PyPy implementation of Python
 `WINDOWS` | Windows platform
@@ -25,20 +24,14 @@ It also provides some other constants:
 
 It defines a `classproperty` decorator for setting a property at the class level.
 
-It also defines a few utility or backward-compatibility functions.
+It also defines a few utility functions.
 
 **Name** | **Description**
 --- | ---
-`b` | bytes conversion function
-`byteindex` | selects the byte value from a string at the given index
+`b` | converts a string to bytes (Latin-1, else UTF-8); other objects are returned as is
 `colored` | allows to color text in a similar way to [`termcolor.colored`](https://pypi.org/project/termcolor/) (which is NOT in Tinyscript's requirements) but relying on [`colorful`](https://pypi.org/project/colorful/) (which is in Tinyscript's requirements)
-`ensure_binary` | identical to `six.ensure_binary` (kept for backward compatibility)
 `ensure_str` | ensures the input, either string or bytes, is a string
-`execfile` | executes a Python file (like the Python 2 built-in)
-`iterbytes` | iterates over the bytes of a string (kept for backward compatibility)
-`reduce` | similar to `functools.reduce`, but with a `condition` optional argument to define a stop condition
-`u` | dummy alias for `str` (kept for backward compatibility)
-`binary_type` / `string_types` / `text_type` | aliases for `bytes`, `(str,)` and `str` (kept for backward compatibility)
+`reduce` | similar to `functools.reduce`, but with an optional `stop` argument, a function that stops the reduction when it returns `True` for the accumulated value
 `loremipsum` | the [`loremipsum`](https://pypi.org/project/loremipsum/) module, if installed
 
 !!! warning "Global scope and the `ts` module"

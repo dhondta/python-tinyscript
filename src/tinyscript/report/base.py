@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for defining common functions for report elements.
 
 """
@@ -27,10 +26,11 @@ def output(f):
         filename = "{}.{}".format(self.filename, f.__name__)
         while exists(filename):
             name, ext = splitext(filename)
-            try:
-                name, i = name.split('-')
-                i = int(i) + 1
-            except ValueError:
+            # increment the "-N" suffix of the name if any, otherwise append "-2" (the name may contain dashes)
+            base, _, i = name.rpartition('-')
+            if base and i.isdigit():
+                name, i = base, int(i) + 1
+            else:
                 i = 2
             filename = "{}-{}".format(name, i) + ext
         with open(filename, 'w') as out:
@@ -38,7 +38,7 @@ def output(f):
     return _wrapper
 
 
-class Element(object):
+class Element:
     """ This class is used to give a common type to report elements. """
     _style = {}
     id = 0

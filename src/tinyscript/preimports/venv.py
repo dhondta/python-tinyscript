@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for enhancing virtualenv preimport.
 
 """
@@ -14,7 +13,7 @@ from shutil import rmtree
 from slugify import slugify
 from subprocess import Popen, PIPE
 
-from ..helpers import Path, JYTHON, PYPY, WINDOWS
+from ..helpers import Path, PYPY, WINDOWS
 
 
 __ORIGINAL_PATH        = os.environ['PATH']
@@ -39,8 +38,7 @@ def __activate(venv_dir):
     _ = __ORIGINAL_PATH.split(os.pathsep)
     os.environ["PATH"] = os.pathsep.join([bin_dir] + _)
     os.environ["VIRTUAL_ENV"] = venv_dir
-    site_packages = j(venv_dir, "Lib", "site-packages") if JYTHON else \
-                    j(venv_dir, "site-packages") if PYPY else \
+    site_packages = j(venv_dir, "site-packages") if PYPY else \
                     j(venv_dir, "Lib", "site-packages") if WINDOWS else \
                     j(venv_dir, "lib", "python{}.{}".format(*sys.version_info), "site-packages")
     old = set(__ORIGINAL_SYSPATH)
@@ -212,8 +210,7 @@ def __setup(venv_dir, requirements=None, force_reinstall=False, no_cache=True, v
         except AttributeError:
             virtualenv.cli_run([venv_dir])
         # other issue: https://github.com/pypa/pipenv/issues/4518
-        #  for Python3, ImportError when using virtualenv installed with pip ;
-        #  works while installed with apt (python3-virtualenv)
+        #  ImportError when using virtualenv installed with pip ; works while installed with apt (python3-virtualenv)
     __activate(venv_dir)
     if isinstance(requirements, str):
         with open(requirements) as f:

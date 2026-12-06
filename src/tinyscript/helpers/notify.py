@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Utility function for sending notifications (either local or by email).
 
 """

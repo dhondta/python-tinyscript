@@ -15,7 +15,6 @@ netaddr
 netifaces
 packaging
 patchy
-pathlib2
 pip>=24.0
 plyer>=2.0.0
 pydyf>=0.11.0
@@ -23,7 +22,7 @@ pygments>=2.20.0
 pyminizip
 pynput
 pypandoc
-pypiwin32; sys_platform=='windows'
+pypiwin32; sys_platform=='win32'
 python-dateutil
 python-magic
 python-slugify

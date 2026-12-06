@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Common execution functions and decorators.
 
 """
@@ -7,7 +6,7 @@ from queue import Queue
 from subprocess import TimeoutExpired
 from threading import Thread
 
-from .compat import b, ensure_str
+from .common import b, ensure_str
 from ..preimports import inspect, os, re, shlex, signal, subprocess, sys
 
 lazy_load_module("multiprocessing")

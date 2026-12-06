@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Handlers module assets' tests.
 
 """

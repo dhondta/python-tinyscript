@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for defining report element classes.
 
 """
@@ -20,7 +19,7 @@ class Data(Element):
     filename = "data"
     
     def __init__(self, data, **kwargs):
-        super(Data, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         if not isinstance(data, (dict, list, set, tuple)):
             raise ValueError("'data' argument shall be a dictionary or a list (got %s)" % type(data).__name__)
         self._data = data
@@ -54,7 +53,7 @@ class Footer(Element):
     pos = "bottom"
     
     def __init__(self, left="", center="", right="", **kwargs):
-        super(Footer, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.pos = self.__class__.pos
         if self.pos == "bottom" and center == "":
             center = "\" counter(page) \"/\" counter(pages) \""
@@ -91,7 +90,7 @@ class Image(Element):
     :param source: image's source path
     """
     def __init__(self, source, title=None, alt=None, width=None, height=None, **kwargs):
-        super(Image, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.data = {'source': source, 'title': title or "", 'alt': alt or "",
                      'width': width or "", 'height': height or ""}
     
@@ -135,7 +134,7 @@ class List(Element):
     :param ordered: whether the list is to be ordered or not
     """
     def __init__(self, *items, **kwargs):
-        super(List, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         if len(items) == 1 and isinstance(items[0], list):
             items = items[0]
         self._data = items
@@ -206,7 +205,7 @@ class Table(Element):
     
     def __init__(self, data, column_headers="indices", row_headers=None, column_footers=None, title=None,
                  flt_fmt="%.2g", **kwargs):
-        super(Table, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self.index = row_headers == "indices"
         self.column_headers = list(map(str, range(len(data[0])))) if column_headers == "indices" else column_headers
         self.column_footers = column_footers
@@ -357,7 +356,7 @@ class Text(Element):
     :param tag:     HTML tag to be used
     """
     def __init__(self, content, tag="p", **kwargs):
-        super(Text, self).__init__(**kwargs)
+        super().__init__(**kwargs)
         self._data = content
         self.tag = tag
     
@@ -404,7 +403,7 @@ class Code(Text):
     _style = {'size': 10, 'style': "normal", 'color': "grey"}
     
     def __init__(self, code, language=None, hl_lines=None, line_numbers=False, **kwargs):
-        super(Code, self).__init__(code, "pre", **kwargs)
+        super().__init__(code, "pre", **kwargs)
         self.language = language
         self.hl_lines = hl_lines
         self.line_numbers = line_numbers
@@ -459,7 +458,7 @@ class Title(Text):
     def __init__(self, title, tag="h1", **kwargs):
         if tag not in ["h1", "h2", "h3", "h4", "h5", "h6"]:
             raise ValueError("Title tag should be \"h[1-6]\", not \"{}\"".format(tag))
-        super(Title, self).__init__(title, tag, **kwargs)
+        super().__init__(title, tag, **kwargs)
     
     @output
     def md(self):
@@ -481,7 +480,7 @@ class Section(Title):
     :param tag:   HTML tag to be used
     """
     def __init__(self, title, tag="h2", **kwargs):
-        super(Section, self).__init__(title, tag, **kwargs)
+        super().__init__(title, tag, **kwargs)
 
 
 class Subsection(Title):
@@ -491,7 +490,7 @@ class Subsection(Title):
     :param tag:   HTML tag to be used
     """
     def __init__(self, title, tag="h3", **kwargs):
-        super(Subsection, self).__init__(title, tag, **kwargs)
+        super().__init__(title, tag, **kwargs)
 
 
 class Subsubsection(Title):
@@ -501,7 +500,7 @@ class Subsubsection(Title):
     :param tag:   HTML tag to be used
     """
     def __init__(self, title, tag="h4", **kwargs):
-        super(Subsubsection, self).__init__(title, tag, **kwargs)
+        super().__init__(title, tag, **kwargs)
 
 
 class Subsubsubsection(Title):
@@ -511,7 +510,7 @@ class Subsubsubsection(Title):
     :param tag:   HTML tag to be used
     """
     def __init__(self, title, tag="h5", **kwargs):
-        super(Subsubsubsection, self).__init__(title, tag, **kwargs)
+        super().__init__(title, tag, **kwargs)
     
     def rst(self):
         # RestructuredText specifies levels up to subsubsections, not subsubsubsections

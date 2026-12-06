@@ -1,11 +1,9 @@
-# -*- coding: UTF-8 -*-
 """Module for enhancing logging preimport.
 
 """
 import coloredlogs
 import logging
 import re
-import sys
 import types
 from platform import system
 from time import gmtime
@@ -13,7 +11,6 @@ from time import gmtime
 from .inspectp import inspect
 
 
-PY3 = sys.version[0] == "3"
 logging.NONE = 1000
 logging.START_TIME = None
 
@@ -63,11 +60,8 @@ def addLogLevel(levelName, color, level, bold=True):
     if bold:
         attrs['bold'] = system() != "Windows"
     coloredlogs.DEFAULT_LEVEL_STYLES[n] = attrs
-    if PY3:
-        logging._levelToName[level] = N
-        logging._nameToLevel[N] = level
-    else:
-        logging._levelNames[level] = N
+    logging._levelToName[level] = N
+    logging._nameToLevel[N] = level
 logging.addLogLevel = addLogLevel
 
 
@@ -286,7 +280,7 @@ logging.unsetLoggers = unsetLoggers
 class InterceptionHandler(logging.Handler):
     """ Dummy handler saving the last handled log record. """
     def __init__(self):
-        super(InterceptionHandler, self).__init__(1)
+        super().__init__(1)
     
     def handle(self, record):
         logging._last_record = record
@@ -298,12 +292,12 @@ class RelativeTimeColoredFormatter(coloredlogs.ColoredFormatter):
     converter = gmtime
     
     def __init__(self, *args, **kwargs):
-        super(RelativeTimeColoredFormatter, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.datefmt = '%H:%M:%S.%f'
     
     def format(self, record):
         record.created = record.relativeCreated / 1000
-        return super(RelativeTimeColoredFormatter, self).format(record)
+        return super().format(record)
 logging.RelativeTimeColoredFormatter = RelativeTimeColoredFormatter
 
 

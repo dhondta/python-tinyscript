@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Utility functions for retrieving a parser and subparsers from a tool.
 
 """

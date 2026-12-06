@@ -1,7 +1,6 @@
-# -*- coding: UTF-8 -*-
 """ Module for transforming an instance's docstring to a metadata dictionary as shown in the following example:
 
-    class Example(object):
+    class Example:
         \"""
         This is a test multi-line long 
          description.

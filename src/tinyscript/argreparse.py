@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for extending argparse features, for simplifying parser.py.
 
 """
@@ -66,7 +65,7 @@ def get_tool_globals():
     return glob
 
 
-class ProxyArgumentParser(object):
+class ProxyArgumentParser:
     """ Proxy class for collecting added arguments before initialization. """
     def __getattr__(self, name):
         """ Each time a method is called, return __collect to make it capture the input arguments and keyword-arguments
@@ -97,7 +96,7 @@ class ProxyArgumentParser(object):
 class _ConfigAction(Action):
     """ Custom action for handling an INI configuration file. """
     def __init__(self, option_strings, dest=None, default=None, help=None):
-        super(_ConfigAction, self).__init__(option_strings=option_strings, dest=SUPPRESS, default=default, nargs=1,
+        super().__init__(option_strings=option_strings, dest=SUPPRESS, default=default, nargs=1,
                                             help=gt(help), metavar="INI")
     
     def __call__(self, parser, namespace, values, option_string=None):
@@ -112,7 +111,7 @@ class _ConfigAction(Action):
 class _DemoAction(Action):
     """ Custom action for triggering the execution of an example. """
     def __init__(self, option_strings, dest=SUPPRESS, help=None):
-        super(_DemoAction, self).__init__(option_strings=option_strings, dest=SUPPRESS, default=SUPPRESS, nargs=0,
+        super().__init__(option_strings=option_strings, dest=SUPPRESS, default=SUPPRESS, nargs=0,
                                           help=gt(help))
     
     def __call__(self, parser, namespace, values, option_string=None):
@@ -140,7 +139,7 @@ class _NewSubParsersAction(_SubParsersAction):
     
     def __init__(self, *args, **kwargs):
         kwargs.pop('required', True)
-        super(_NewSubParsersAction, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
     
     def add_parser(self, name, **kwargs):
         category = kwargs.pop('category', "default")
@@ -172,7 +171,7 @@ class _NewSubParsersAction(_SubParsersAction):
 class _UsageAction(Action):
     """ Custom action for displaying the usage message. """
     def __init__(self, option_strings, dest=SUPPRESS, help=None):
-        super(_UsageAction, self).__init__(option_strings=option_strings, dest=SUPPRESS, default=SUPPRESS, nargs=0,
+        super().__init__(option_strings=option_strings, dest=SUPPRESS, default=SUPPRESS, nargs=0,
                                            help=gt(help))
     
     def __call__(self, parser, namespace, values, option_string=None):
@@ -183,7 +182,7 @@ class _UsageAction(Action):
 class _WizardAction(Action):
     """ Custom action for triggering the wizard, asking for argument values. """
     def __init__(self, option_strings, dest=SUPPRESS, help=None):
-        super(_WizardAction, self).__init__(option_strings=option_strings, dest=SUPPRESS, default=SUPPRESS, nargs=0,
+        super().__init__(option_strings=option_strings, dest=SUPPRESS, default=SUPPRESS, nargs=0,
                                             help=gt(help))
 
     def __call__(self, parser, namespace, values, option_string=None):
@@ -194,7 +193,7 @@ class _WizardAction(Action):
 class _NewActionsContainer(_ActionsContainer):
     """ Modified version of argparse._ActionsContainer for handling a new "note" keyword argument. """
     def __init__(self, *args, **kwargs):
-        super(_NewActionsContainer, self).__init__(*[kwargs.get(k) for k in \
+        super().__init__(*[kwargs.get(k) for k in \
                                                ['description', 'prefix_chars', 'argument_default', 'conflict_handler']])
         self.register('action', 'parsers', _NewSubParsersAction)
         self.register('action', 'config', _ConfigAction)
@@ -214,7 +213,7 @@ class _NewActionsContainer(_ActionsContainer):
         suffix = new_kw.pop('suffix', None)
         try:
             # define the action based on argparse, with only argparse-known keyword-arguments
-            action = super(_NewActionsContainer, self).add_argument(*args, **new_kw)
+            action = super().add_argument(*args, **new_kw)
             # now set Tinyscript-added keyword-arguments
             action.note = None if note is None else gt(note)
             action.last = last
@@ -289,7 +288,7 @@ class _NewMutuallyExclusiveGroup(_MutuallyExclusiveGroup, _NewArgumentGroup):
         if len(args) == 1 and len(kwargs) == 0 and isinstance(args[0], Action):
             self._group_actions.append(args[0])
             return args[0]
-        return super(_NewMutuallyExclusiveGroup, self).add_argument(*args, **kwargs)
+        return super().add_argument(*args, **kwargs)
 
 
 class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
@@ -357,7 +356,7 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
                             new_l.append(example)
                             _tmp.add(token)
                     l = sorted(new_l)
-                kwargs['epilog'] = txt2title(gt("Usage example{}".format(["", "s"][len(l) > 1])) + ":")
+                kwargs['epilog'] = txt2title(gt(["Usage example", "Usage examples"][len(l) > 1]) + ":")
                 e = '\n'.join(["\n", "  "][self._docfmt is None] + txt2paragraph(e) for e in l)
                 kwargs['epilog'] += "\n" + e
         # format the description message
@@ -393,7 +392,7 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
                         s = contributor.get('author') or ""
                         email = contributor.get('email')
                         if email:
-                            s += txt2email(e) if s == "" else " ({})".format(txt2email(str(email)))
+                            s += txt2email(str(email)) if s == "" else " ({})".format(txt2email(str(email)))
                         if s == "":  # do not display 'reason' if no 'author' and 'email' is defined
                             continue
                         reason = contributor.get('reason')
@@ -413,7 +412,7 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
         kwargs['description'] = d
         self.details = gd.get('__details__', [])
         # now initialize argparse's ArgumentParser with the new arguments
-        super(ArgumentParser, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self._namespace = Namespace(self)
     
     def _check_requirements(self, requires):
@@ -422,8 +421,7 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
         :param requires: dictionary of requirements
         """
         environ['SETUPTOOLS_USE_DISTUTILS'] = "stdlib"
-        # importlib.metadata is available only from Python 3.8
-        from importlib.metadata import version as get_version
+        from importlib.metadata import version as get_version, PackageNotFoundError
         from packaging.version import Version
         errors = []
         requires = requires or {}
@@ -434,13 +432,17 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
         for m, v in requires.items():
             o, v = re.match(r"^([<>=!]=|[<>]|)(.*)$", v).groups()
             operator = {'': op.ge, '<': op.lt, '>': op.gt, '<=': op.le, '>=': op.ge, '==': op.eq, '!=': op.ne}[o]
-            desired, actual = Version(v), Version(get_version(m))
+            desired = Version(v)
+            try:
+                actual = Version(get_version(m))
+            except PackageNotFoundError:
+                errors.append("Module '%s' is not installed ; should be %s%s" % (m, o or ">=", desired))
+                continue
             if not operator(actual, desired):
-                errors.append((m, o or ">=", str(desired), str(actual)))
+                errors.append("Bad version for module '%s' ; should be %s%s while actual version is %s" % \
+                              (m, o or ">=", desired, actual))
         if len(errors) > 0:
-            line = ["", "\n- "][len(errors) > 1] + \
-                   "Bad version for module '%s' ; should be %s%s while actual version is %s"
-            raise RequirementError(["", "\n"][len(errors) > 1] + "\n".join(line % e for e in errors))
+            raise RequirementError(errors[0] if len(errors) == 1 else "".join("\n- " + e for e in errors))
     
     def _filtered_actions(self, *action_types):
         """ Get actions filtered on a list of action types. """
@@ -463,7 +465,11 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
                 string = string.replace(f"<{arg}>", str(val))
         # finally, locate and replace string in command's tokens
         if orig != string:
-            self.tokens[self.tokens.index(orig)] = string
+            for i, token in enumerate(self.tokens):
+                # the marker is either a token on its own or the value of a "--option=<marker>" token
+                if token == orig or token.endswith("=" + orig):
+                    self.tokens[i] = token[:len(token)-len(orig)] + string
+                    break
         return string
     
     def _get_value(self, action, string):
@@ -574,6 +580,8 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
             ostr = action.option_strings[0]
         except IndexError:  # occurs when positional argument
             ostr = None
+        # the value is None when the user gave no input or when there is no default value
+        value = "" if value is None else str(value)
         # now handle arguments regarding the action
         if self.is_action(action, 'store', 'append'):
             if value:
@@ -582,7 +590,7 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
                 else:
                     self._reparse_args['pos'].extend([value])
         elif self.is_action(action, 'store_const', 'append_const'):
-            if value.lower() == "add" or value != default:
+            if value.lower() == "add" or value not in ["", default] and value.lower() != "discard":
                 self._reparse_args['opt'].append(ostr)
         elif self.is_action(action, 'store_true'):
             if value.lower() in ["y", "true"]:
@@ -600,9 +608,13 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
                 self._reparse_args['opt'].extend(new_arg)
         elif self.is_action(action, 'parsers'):
             if not value:
+                # an optional subcommand that is not in the config file is not asked for
+                if config and not action.required:
+                    return
                 value = self._input_arg(action)
             pmap = action._name_parser_map
-            pmap[value].config_args(action.dest) if config else pmap[value].input_args()
+            # the options of a subparser are in the section named after it (see Namespace.__setattr__)
+            pmap[value].config_args(pmap[value].name) if config else pmap[value].input_args()
             pmap[value]._reparse_args['pos'].insert(0, value)
             self._reparse_args['sub'].append(pmap[value])
         else:
@@ -618,7 +630,7 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
             yield a
     
     def add_subparsers(self, **kwargs):
-        action = super(ArgumentParser, self).add_subparsers(**kwargs)
+        action = super().add_subparsers(**kwargs)
         action._parent = self
         return action
     
@@ -688,7 +700,7 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
                     #  the underline, making rendering fail
                     title = title.rstrip("\n") + "\n" + line.rstrip(":") + "\n"
                     continue
-                if self._docfmt and s[0] in "-*":
+                if self._docfmt and s[:1] in ["-", "*"]:
                     dedent = len(line) - len(s)
                 _nl = ["\n", ""][self._docfmt is None]
                 a += _nl + txt2paragraph(line.lstrip() if self._docfmt else line) + "\n"
@@ -724,10 +736,10 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
         if len(self._tokens) == 2 and self._tokens[1] == "DISPLAY_USAGE":
             self.print_usage()
             self.exit()
-        self._namespace = super(ArgumentParser, self).parse_args(args or self._tokens[1:], self._namespace)
+        self._namespace = super().parse_args(args or self._tokens[1:], self._namespace)
         ra = self._reparse_args
         if len(ra['pos']) > 0 or len(ra['opt']) > 0 or len(ra['sub']) > 0:
-            self._namespace = super(ArgumentParser, self).parse_args(self._reset_args(), self._namespace)
+            self._namespace = super().parse_args(self._reset_args(), self._namespace)
         # process "-hh..." here, after having parsed the arguments
         help_level = getattr(self._namespace, "help", 0)
         if help_level > 0:
@@ -739,7 +751,7 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
         return self._namespace
     
     def parse_known_args(self, args=None, namespace=None):
-        args = _sys.argv[1:] if args is None else list(args)
+        args = sys.argv[1:] if args is None else list(args)
         # default Namespace built from parser defaults
         if namespace is None:
             namespace = Namespace(self)
@@ -894,7 +906,7 @@ class HelpFormatter(ArgumentDefaultsHelpFormatter, RawTextHelpFormatter):
         return self._join_parts(parts)
     
     def _get_help_string(self, action):
-        help = super(HelpFormatter, self)._get_help_string(action)
+        help = super()._get_help_string(action)
         if '%(note)' not in help and hasattr(action, "note") and action.note is not None:
             help += '\n NB: %(note)s'
         return help
@@ -922,19 +934,25 @@ class HelpFormatter(ArgumentDefaultsHelpFormatter, RawTextHelpFormatter):
 
 class Namespace(BaseNamespace):
     """ Modified Namespace class for handling ArgumentParser._config. """
-    # private __dict__, so that vars() can still be used with no "junk" variable used for Tinyscript-related processing
-    #  (e.g. _current_parser)
-    __privdict__ = {}
+    # private dictionary (in a slot, hence not in __dict__), so that vars() can still be used with no "junk" variable
+    #  used for Tinyscript-related processing (e.g. _current_parser) ; each namespace has its own, as argparse parses
+    #  the arguments of a subparser in a separate namespace
+    __slots__ = ("__privdict__", )
     # exclude list for saving options in a ConfigParser object
-    excludes = ["_current_parser", "_debug_level", "_collisions", "_subparsers", "read_config", "write_config"]
+    excludes = ["_command", "_current_parser", "_debug_level", "_collisions", "_subdests", "read_config",
+                "write_config"]
     
     def __init__(self, parser=None, **kwargs):
+        object.__setattr__(self, "__privdict__", {})
+        # the options are saved in the ConfigParser section named after the parser: "main" for the main parser, the
+        #  name of the subparser otherwise
         self._current_parser = parser.name
         self._collisions = {a.orig: a.dest for a in parser._actions if getattr(a, "orig", None)}
-        self._subparsers = [a.dest for a in parser._filtered_actions("parsers")]
+        # the options of the subparsers are saved by their own namespaces, not when argparse copies them into this one
+        self._subdests = Namespace._subparser_dests(parser) - {a.dest for a in parser._actions}
         if not hasattr(self, _UNRECOGNIZED_ARGS_ATTR):
             setattr(self, _UNRECOGNIZED_ARGS_ATTR, [])
-        super(Namespace, self).__init__(**kwargs)
+        super().__init__(**kwargs)
     
     def __getattr__(self, name):
         # handle __privdict__ entry first
@@ -948,14 +966,22 @@ class Namespace(BaseNamespace):
         if (name.startswith("_") or name in self.excludes) and name != "_debug_level":
             self.__privdict__[name] = value
         else:
-            super(Namespace, self).__setattr__(name, value)
-        # then save the entry to the ConfigParser object if not excluded
-        if name not in self.excludes:
+            super().__setattr__(name, value)
+        # then save the entry to the ConfigParser object if not excluded and if it is an option of the parser
+        if name not in self.excludes and name not in self.__privdict__.get("_subdests", ()):
             ArgumentParser.add_to_config(self._current_parser, name, value)
-        # finally switch the current parser value if the option name is part of a subparser's list of options ; this new
-        #  name will allow to save new options in a new section of the ConfigParser object
-        if hasattr(self, "_subparsers") and name in self._subparsers:
-            self._current_parser = name
+    
+    @staticmethod
+    def _subparser_dests(parser, _seen=None):
+        """ Get the destinations of the options of all the subparsers of a parser, recursively. """
+        dests, seen = set(), _seen or {parser}
+        for action in parser._filtered_actions("parsers"):
+            for subparser in set(action._name_parser_map.values()):
+                # a subparser can inherit the subparsers of its parent (parents=[...]), which makes a cycle
+                if subparser not in seen:
+                    seen.add(subparser)
+                    dests |= {a.dest for a in subparser._actions} | Namespace._subparser_dests(subparser, seen)
+        return dests
     
     def get(self, name):
         try:

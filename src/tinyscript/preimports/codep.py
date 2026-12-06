@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for enhancing code preimport.
 
 """

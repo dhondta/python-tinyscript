@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Files/Folders-related checking functions and argument types.
 
 """

@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Common utility functions' tests.
 
 """
@@ -71,6 +70,19 @@ class TestHelpersCommon(TestCase):
         self.assertEqual(zeropad(5)([]), ["\x00","\x00","\x00","\x00","\x00"])
         self.assertEqual(zeropad(5, default=0)([]), [0,0,0,0,0])
         self.assertEqual(zeropad(5, default="0")(""), "00000")
+    
+    def test_string_and_bytes_functions(self):
+        self.assertEqual(b("test"), b"test")
+        self.assertEqual(b("\u20ac"), "\u20ac".encode("utf-8"))  # not in Latin-1
+        self.assertEqual(b(b"test"), b"test")
+        self.assertEqual(ensure_str(b"test"), "test")
+        self.assertEqual(ensure_str(b"\xe9"), "\xe9")  # not valid UTF-8, hence decoded as Latin-1
+        self.assertEqual(ensure_str("test"), "test")
+        self.assertRaises(TypeError, ensure_str, [])
+        l = (_ for _ in range(100000000))
+        self.assertRaises(TypeError, reduce, lambda x: x, [])
+        self.assertEqual(reduce(lambda a, b: a+b, l, stop=lambda x: x > 1000), 990)
+        self.assertEqual(reduce(lambda a, b: a+b, l, 20, stop=lambda x: x > 1000), 938)
     
     def test_lazy_load_functions(self):
         global DUMMY_CONST

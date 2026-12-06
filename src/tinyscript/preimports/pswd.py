@@ -1,4 +1,3 @@
-# -*- coding: utf8 -*-
 """Module for enhancing getpass preimport. It adds a function that prompts for a password that must be compliant with a
  simple password policy.
 """

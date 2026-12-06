@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Progress management module assets' tests.
 
 """

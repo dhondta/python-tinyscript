@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for defining progress mode logic.
 
 """
@@ -16,7 +15,7 @@ def set_progress_items(glob):
     a = glob['args']
     enabled = getattr(a, a._collisions.get("progress") or "progress", False)
     # Progress manager, for providing an interface to tqdm progress bar class
-    class __ProgressManager(object):
+    class __ProgressManager:
         """ Simple progress bar manager, relying on tqdm module. """
         def __init__(self):
             c = a._collisions

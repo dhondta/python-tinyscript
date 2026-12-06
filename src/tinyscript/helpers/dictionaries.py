@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Extra dictionary-based data structures.
 
 """
@@ -112,7 +111,7 @@ class ClassRegistry(dict):
                         found = True
             if found:
                 return
-        super(ClassRegistry, self).__delitem__(key)
+        super().__delitem__(key)
     
     def __getitem__(self, key):
         """ Override the default __getitem__ method to handle class-keys and lists of subclasses. """
@@ -146,7 +145,7 @@ class ClassRegistry(dict):
                 return l
             else:
                 raise ValueError(subcls)
-        return super(ClassRegistry, self).__getitem__(key)
+        return super().__getitem__(key)
     
     def __setitem__(self, cls, subcls):
         """ Overwrite the default __setitem__ method to handle class-keys and lists of subclasses. """
@@ -260,7 +259,7 @@ class ExpiringDict(dict):
     
     def __delitem__(self, key):
         """ Delete a key and its creation time. """
-        super(ExpiringDict, self).__delitem__(key)
+        super().__delitem__(key)
         del self.__times[key]
     
     def __getattribute__(self, name):
@@ -270,7 +269,7 @@ class ExpiringDict(dict):
             self.__cleaned = True
             self.__cleanitems__()
             self.__cleaned = False
-        return super(ExpiringDict, self).__getattribute__(name)
+        return super().__getattribute__(name)
     
     def __getitem__(self, key):
         """ Get a key, first updating expired keys, throwing a KeyExpiredError if the requested key is expired. """
@@ -280,7 +279,7 @@ class ExpiringDict(dict):
             g = {'__name__': "__main__"}
             exec("class KeyExpiredError(ValueError): pass", g)
             raise g['KeyExpiredError'](key)
-        return super(ExpiringDict, self).__getitem__(key)
+        return super().__getitem__(key)
     
     def __iter__(self):
         """ Override the normal __iter__, sorting by key in alphabetical order. """
@@ -298,7 +297,7 @@ class ExpiringDict(dict):
             del self[key]
         if key in self.__expired:
             self.__expired.remove(key)
-        super(ExpiringDict, self).__setitem__(key, value)
+        super().__setitem__(key, value)
         self.__times[key] = time()
     
     def __str__(self):
@@ -310,7 +309,7 @@ class ExpiringDict(dict):
             for k, _ in sorted(list(self.__times.items()), key=lambda x: x[1]):
                 yield k, self[k]
         else:
-            for k, v in sorted(list(super(ExpiringDict, self).items()), key=_sort_by_text):
+            for k, v in sorted(list(super().items()), key=_sort_by_text):
                 yield k, v
     
     def lock(self):
@@ -345,7 +344,7 @@ class PathBasedDict(dict):
             del self[parts[:-1]][parts[-1]]
             parts = parts[:-1]
         if len(parts) == 1 and (not isinstance(d[parts], dict) or len(d[parts]) == 0):
-            super(PathBasedDict, self).__delitem__(parts[0])
+            super().__delitem__(parts[0])
     
     def __getitem__(self, path):
         """ Get the item from the given path of subdictionaries. """

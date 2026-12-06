@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for defining the list of preimports.
 
 """

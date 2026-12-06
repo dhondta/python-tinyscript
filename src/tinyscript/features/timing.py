@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for defining benchmark mode logic.
 
 """
@@ -24,7 +23,7 @@ def set_time_items(glob):
     a = glob['args']
     l = glob['logger']
     # Time manager, for keeping track of collected times
-    class __TimeManager(object):
+    class __TimeManager:
         """ Simple time manager, using time module. """
         def __init__(self):
             c = a._collisions
@@ -48,7 +47,7 @@ def set_time_items(glob):
             manager.times.append((descr, float(start), float(t)))
         return t - (start or 0)
     # Time context manager, for easily benchmarking a block of code
-    class Timer(object):
+    class Timer:
         def __init__(self, description=None, message=TO_MSG, timeout=None, fail_on_timeout=False, precision=True):
             self.fail = fail_on_timeout
             self.id = len(manager.times)

@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for enhancing re preimport.
 
 """
@@ -9,7 +8,7 @@ from string import *
 
 from .itools import itertools
 from ..helpers.attack import MASKS
-from ..helpers.compat import b
+from ..helpers.common import b
 
 # fix to re.sre_parse removed from Python 3.11
 try:

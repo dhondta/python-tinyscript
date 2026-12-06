@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for defining stepping mode logic.
 
 """
@@ -21,7 +20,7 @@ def set_step_items(glob):
     l = glob['logger']
     enabled = getattr(a, a._collisions.get("step") or "step", False)
     # Step context manager, for defining a block of code that can be paused at its start and end
-    class Step(object):
+    class Step:
         def __init__(self, message=None, at_end=False):
             self.message = message
             self.at_end = at_end

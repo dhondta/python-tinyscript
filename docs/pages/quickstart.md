@@ -16,7 +16,6 @@ This writes `hasher.py` in the current folder:
 
 ```python
 #!/usr/bin/python3
-# -*- coding: UTF-8 -*-
 from tinyscript import *
 # TODO: fill in imports
 
@@ -100,7 +99,6 @@ if __name__ == '__main__':
 
     ```python
     #!/usr/bin/python3
-    # -*- coding: UTF-8 -*-
     from tinyscript import *
 
 

@@ -1,4 +1,3 @@
-# -*- coding: utf8 -*-
 """ Compliant password prompt function relying on a simple password policy.
 
 Policy:
@@ -158,7 +157,7 @@ def getpass(prompt="Password: ", stream=None, policy=None):
     if len(errors) > 0:
         g = {'__name__': "__main__"}
         exec("class NonCompliantPasswordError(ValueError):\n    def __init__(self, msg, errors, **kwargs):\n        " \
-             "super(NonCompliantPasswordError, self).__init__(msg, **kwargs)\n        self.errors = errors", g)
+             "super().__init__(msg, **kwargs)\n        self.errors = errors", g)
         raise g['NonCompliantPasswordError'](pwd, errors)
     return pwd
 

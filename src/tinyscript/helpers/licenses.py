@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Common software licenses.
 
 Source: https://help.github.com/en/articles/licensing-a-repository

@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 import re
 
 
@@ -20,7 +19,6 @@ TARGETS = {
 """
 }
 TEMPLATE = """#!/usr/bin/python3
-# -*- coding: UTF-8 -*-
 {target}from tinyscript import *
 # TODO: fill in imports
 

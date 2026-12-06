@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Template module assets' tests.
 
 """

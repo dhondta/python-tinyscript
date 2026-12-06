@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for defining interactive mode logic.
 
 """
@@ -22,14 +21,14 @@ def set_interact_items(glob):
         readline.parse_and_bind('tab: complete')
 
     # InteractiveConsole as defined in the code module, but handling a banner using the logging of tinyscript
-    class InteractiveConsole(BaseInteractiveConsole, object):
+    class InteractiveConsole(BaseInteractiveConsole):
         def __init__(self, banner=None, namespace=None, filename='<console>', exitmsg=None):
             if enabled:
                 self.banner = banner
                 self.exitmsg = exitmsg
                 ns = glob
                 ns.update(namespace or {})
-                super(InteractiveConsole, self).__init__(locals=ns, filename=filename)
+                super().__init__(locals=ns, filename=filename)
             
         def __enter__(self):
             if enabled and self.banner is not None:
@@ -42,7 +41,7 @@ def set_interact_items(glob):
         
         def interact(self, *args, **kwargs):
             if enabled:
-                super(InteractiveConsole, self).interact(*args, **kwargs)
+                super().interact(*args, **kwargs)
 
     glob['InteractiveConsole'] = InteractiveConsole
     
@@ -86,11 +85,11 @@ def set_interact_items(glob):
                 # rebind STDIN, STDOUT and STDERR to the socket
                 sys.stdin = sys.stdout = sys.stderr = self.socket
                 # now initialize the interactive console
-                super(RemoteInteractiveConsole, self).__init__(*args, **kwargs)
+                super().__init__(*args, **kwargs)
         
         def __exit__(self, *args):
             if enabled:
-                super(RemoteInteractiveConsole, self).__exit__(*args)
+                super().__exit__(*args)
                 self.socket.close()
                 self.close()
             

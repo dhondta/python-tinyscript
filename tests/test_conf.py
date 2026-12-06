@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Root module's __conf__.py tests.
 
 """

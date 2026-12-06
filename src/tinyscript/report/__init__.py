@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for making a report from markdown/HTML to PDF or other individual
  elements to various formats.
 

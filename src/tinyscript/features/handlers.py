@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 """Module for defining handlers and exit hook.
 
 """
@@ -12,7 +11,7 @@ __features__ = ["at_exit", "at_graceful_exit", "at_interrupt", "at_terminate", "
 __all__ = ["_hooks"] + __features__
 
 
-class DisableSignals(object):
+class DisableSignals:
     """ Context manager that disable signal handlers.
 
     :param signals: list of signal identifiers
@@ -37,7 +36,7 @@ class DisableSignals(object):
 
 
 # https://stackoverflow.com/questions/9741351/how-to-find-exit-code-or-reason-when-atexit-callback-is-called-in-python
-class ExitHooks(object):
+class ExitHooks:
     sigint_actions = ["confirm", "continue", "exit"]
     def __init__(self):
         self.__sigint_action = "exit"
