@@ -197,7 +197,7 @@ def expand_mask(mask, charsets=None):
             elif c == ")":
                 if len(tmp_chars) > 0:
                     iterables.append(tmp_chars)
-                    charset = False
+                    charset, group, tmp_chars = False, False, ""
                 else:
                     raise ValueError("Bad mask ; empty group at position {}".format(k))
             elif group:

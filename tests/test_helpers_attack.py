@@ -27,6 +27,7 @@ class TestHelpersAttack(TestCase):
     
     def test_mask_string_expansion(self):
         self.assertIsNotNone(expand_mask("???c?(abc)"))
+        self.assertEqual(expand_mask("?(ab)?(xy)z?(de)"), ["ab", "xy", "z", "0123456789e"])
         self.assertRaises(ValueError, expand_mask, "?(")
         self.assertRaises(ValueError, expand_mask, "?()")
         self.assertRaises(ValueError, expand_mask, "?(v()")

@@ -483,21 +483,25 @@ class MirrorPath(Path):
     
     def mirror(self, source):
         """ Mirror the source item. """
-        self._mirrored = []
+        self._linked, self._mirrored = False, []
         source = Path(source)
-        if not self.exists():
+        # an existing item (including a broken symbolic link) is left as is
+        if not self.exists() and not self.is_symlink():
             self.symlink_to(str(source.absolute()), source.is_dir())
-        elif not self.is_symlink() and source.is_dir():
+            self._linked = True
+        elif not self.is_symlink() and self.is_dir() and source.is_dir():
             for item in os.listdir(str(source)):
                 dst, src = self.joinpath(item), source.joinpath(item)
                 self._mirrored.append(MirrorPath(dst, src))
     
     def unmirror(self):
-        """ Perform the reverse operation of mirror. """
-        while len(self._mirrored) > 0:
-            self._mirrored.pop(0).unmirror()
-        if self.is_symlink():
+        """ Perform the reverse operation of mirror, only removing the symbolic links that mirror created. """
+        mirrored = getattr(self, "_mirrored", [])
+        while len(mirrored) > 0:
+            mirrored.pop(0).unmirror()
+        if getattr(self, "_linked", False) and self.is_symlink():
             self.unlink()
+            self._linked = False
 
 
 class ProjectPath(Path):

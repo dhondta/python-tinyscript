@@ -105,6 +105,13 @@ class TestHandlers(TestCase):
         if sys.version_info.major == 3 and sys.version_info.minor < 12:
             self._test_handler("terminate")
     
+    def test_terminate_handler_does_not_confirm(self):
+        _hooks.sigint_action = "confirm"
+        self.addCleanup(setattr, _hooks, "sigint_action", "exit")
+        self.addCleanup(_hooks.resume)
+        with mock_patch("tinyscript.helpers.inputs.user_input", side_effect=AssertionError("confirmation asked")):
+            self.assertRaises(SystemExit, th)
+    
     def test_private_handlers(self):
         self.assertRaises(SystemExit, ih)
         self.assertIsNot(signal(SIGINT, ih), None)

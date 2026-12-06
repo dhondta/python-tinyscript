@@ -200,8 +200,9 @@ def initialize(add_banner=False,
     # help feature, for displaying classical or extended help about the tool
     if add['help']:
         if glob.get('__details__'):
-            opt = i.add_argument("-h", dest="help", default=0, help=gt("show extended help message and exit"),
-                                 action="count", note=gt("-hhh is the highest help detail level"))
+            opt = i.add_argument("-h", "--help", dest="help", default=0, action="count",
+                                 help=gt("show extended help message and exit"),
+                                 note=gt("-hhh is the highest help detail level"))
         elif short_long_help:
             opt = i.add_argument("-h", dest="usage", action="usage", help=gt("show usage message and exit"))
             opt = i.add_argument("--help", action="help", help=gt("show this help message and exit"))

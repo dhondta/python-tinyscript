@@ -63,6 +63,19 @@ class TestParser(TestCase):
         # default verbose option still exists as only "-v" was overwritten
         self.assertEqual(args.verbose, False)
     
+    def test_extended_help_with_required_arguments(self):
+        global parser
+        for argv in [["-hh"], ["value", "-hhh"], ["-h", "-h"], ["--help", "--help"], ["-h", "--help"]]:
+            parser = proxy_parser
+            temp_stdout(self)
+            sys.argv[1:] = argv
+            parser.add_argument("required")
+            with self.assertRaises(SystemExit) as cm:
+                initialize()
+            self.assertEqual(cm.exception.code, 0, argv)
+            self.assertIn(FIXTURES['__details__'], sys.stdout.getvalue(), argv)
+            self.assertIn("-h, --help", sys.stdout.getvalue(), argv)
+    
     def test_help_message_variants(self):
         # multi-level help
         globals()['__details__'] = ["first level", "second level", "unused"]
@@ -330,6 +343,28 @@ class TestParser(TestCase):
         with mock_patch("tinyscript.argreparse.user_input", side_effect=AssertionError("input asked")):
             initialize(add_config=True)
         self.assertEqual((args.x, args.cmd), ("z", None))
+        remove(INI)
+    
+    def test_config_with_lists(self):
+        global parser
+        temp_stdout(self)
+        def _parser():
+            parser.add_argument("pos", nargs="+")
+            parser.add_argument("-e", "--exclude", nargs="*", default=[])
+            parser.add_argument("-a", "--add", action="append")
+            parser.add_argument("-n", "--none", nargs="*", default=[])
+        expected = {'pos': ["p 1", "%Y-%m"], 'exclude': ["*.log", "a b/*"], 'add': ["x", "100%"], 'none': []}
+        sys.argv[1:] = ["-w", INI, "p 1", "%Y-%m", "-e", "*.log", "a b/*", "-a", "x", "-a", "100%"]
+        _parser()
+        initialize(add_config=True)
+        self.assertEqual({k: getattr(args, k) for k in expected}, expected)
+        _save_config(globals())
+        parser = proxy_parser
+        sys.argv[1:] = ["-r", INI]
+        _parser()
+        with mock_patch("tinyscript.argreparse.user_input", side_effect=AssertionError("input asked")):
+            initialize(add_config=True)
+        self.assertEqual({k: getattr(args, k) for k in expected}, expected)
         remove(INI)
     
     def test_feature_options_after_subcommand(self):

@@ -2,6 +2,7 @@
 
 """
 import argparse as ap
+import ast
 import operator as op
 import random
 import re
@@ -303,7 +304,8 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
                              'epilog' set to preformatted usage message
                              'description' set to preformatted help message
     """
-    _config = ConfigParser()
+    # no interpolation, as the values are saved as given (e.g. a date format like "%Y-%m-%d")
+    _config = ConfigParser(interpolation=None)
     is_action = lambda s, a, *l: any(type(a) is s._registry_get('action', n) for n in l)
     name = "main"
     
@@ -584,11 +586,24 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
         value = "" if value is None else str(value)
         # now handle arguments regarding the action
         if self.is_action(action, 'store', 'append'):
-            if value:
-                if ostr:
-                    self._reparse_args['opt'].extend([ostr, value])
+            # an option taking several values (nargs, append) is saved in the config as a list representation, whose
+            #  elements are given back as separate tokens
+            values = [value] if value else []
+            if value.startswith("[") and (action.nargs not in [None, OPTIONAL] or self.is_action(action, 'append')):
+                try:
+                    if isinstance(v := ast.literal_eval(value), (list, tuple)):
+                        values = v
+                except (SyntaxError, ValueError):
+                    pass
+            tokens = lambda v: [str(x) for x in v] if isinstance(v, (list, tuple)) else [str(v)]
+            if values:
+                if not ostr:
+                    self._reparse_args['pos'].extend(x for v in values for x in tokens(v))
+                elif self.is_action(action, 'append'):
+                    for v in values:
+                        self._reparse_args['opt'].extend([ostr] + tokens(v))
                 else:
-                    self._reparse_args['pos'].extend([value])
+                    self._reparse_args['opt'].extend([ostr] + [x for v in values for x in tokens(v)])
         elif self.is_action(action, 'store_const', 'append_const'):
             if value.lower() == "add" or value not in ["", default] and value.lower() != "discard":
                 self._reparse_args['opt'].append(ostr)
@@ -736,6 +751,18 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
         if len(self._tokens) == 2 and self._tokens[1] == "DISPLAY_USAGE":
             self.print_usage()
             self.exit()
+        # process "-hh..." before parsing, otherwise missing required arguments make it fail
+        if any(a.dest == "help" and isinstance(a, ap._CountAction) for a in self._actions):
+            tokens, subcommands = [], [c for a in self._actions if isinstance(a, _SubParsersAction) for c in a.choices]
+            for t in args or self._tokens[1:]:
+                if t == "--" or t in subcommands:
+                    break
+                tokens.append(t)
+            help_level = sum(len(t) - 1 for t in tokens if re.match(r"^-h+$", t)) + tokens.count("--help")
+            if help_level > 0:
+                self.print_help()
+                self.print_extended_help(help_level)
+                self.exit()
         self._namespace = super().parse_args(args or self._tokens[1:], self._namespace)
         ra = self._reparse_args
         if len(ra['pos']) > 0 or len(ra['opt']) > 0 or len(ra['sub']) > 0:
@@ -755,15 +782,18 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
         # default Namespace built from parser defaults
         if namespace is None:
             namespace = Namespace(self)
+        # an option named after a method of Namespace (get, keys, update) is not set yet even though hasattr is True
+        isset = lambda d: d in vars(namespace) or d in namespace.__privdict__ if isinstance(namespace, Namespace) else \
+                          hasattr(namespace, d)
         # add any action defaults that aren't present
         for action in self._actions:
             if action.dest is not SUPPRESS:
-                if not hasattr(namespace, action.dest):
+                if not isset(action.dest):
                     if action.default is not SUPPRESS:
                         setattr(namespace, action.dest, action.default)
         # add any parser defaults that aren't present
         for dest in self._defaults:
-            if not hasattr(namespace, dest):
+            if not isset(dest):
                 setattr(namespace, dest, self._defaults[dest])
         # parse the arguments and exit if there are any errors
         for a in [(args, namespace), (args, namespace, False)]:  # second tuple shall work with Python 3.13+
@@ -834,7 +864,7 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
     def reset(cls):
         global parser_calls
         parser_calls = []
-        cls._config = ConfigParser()
+        cls._config = ConfigParser(interpolation=None)
 
 
 class HelpFormatter(ArgumentDefaultsHelpFormatter, RawTextHelpFormatter):

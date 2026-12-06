@@ -281,3 +281,15 @@ class TestArgreparse(TestCase):
         self.p.parse_args()
         self.assertEqual(ArgumentParser._config.get("main", "opt"), "test")
         self.assertNotIn("_command", ArgumentParser._config.options("main"))
+    
+    def test_options_named_after_namespace_methods(self):
+        p = ArgumentParser()
+        p.add_argument("-u", "--update", action="store_true")
+        p.add_argument("--get", default="x")
+        sp = p.add_subparsers(dest="command")
+        sp.add_parser("check").add_argument("--keys", action="store_true")
+        a = p.parse_args(["check"])
+        self.assertIs(a.update, False)
+        self.assertEqual(a.get, "x")
+        self.assertIs(a.keys, False)
+        self.assertIs(p.parse_args(["-u", "check", "--keys"]).keys, True)

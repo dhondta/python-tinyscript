@@ -56,7 +56,8 @@ class ExitHooks:
     
     def quit(self, code=0):
         from ..helpers.inputs import user_input
-        if self.__sigint_action == "confirm" and \
+        # only ask for an interruption (Ctrl+C) ; a termination signal (e.g. from a service manager) is never confirmed
+        if self.state == "INTERRUPTED" and self.__sigint_action == "confirm" and \
            user_input("Do you really want to interrupt execution ?", ["(Y)es", "(N)o"], "y", style="bold") == "yes":
             self.__sigint_action = "exit"
         if self.state != "INTERRUPTED" or self.__sigint_action == "exit":

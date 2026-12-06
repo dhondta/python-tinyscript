@@ -61,7 +61,7 @@ def human_readable_size(size, precision=0, sep=" "):
     if size < 0:
         raise ValueError("Size cannot be negative")
     i, units = 0, ["B", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"]
-    while size > 1024 and i < len(units):
+    while size >= 1024 and i < len(units) - 1:
         i += 1
         size /= 1024.0
     return f"{size:.{precision}f}{sep}{units[i]}"

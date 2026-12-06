@@ -22,7 +22,7 @@ def hash_file(filename, algo="sha256"):
             raise ValueError(f"unsupported hash type {algo}")
     with open(filename, 'rb') as f:
         while True:
-            data = f.read(h.block_size)
+            data = f.read(1 << 20)  # 1 MiB chunks ; reading h.block_size (e.g. 64 bytes) is much slower
             if not data:
                 break
             h.update(data)

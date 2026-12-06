@@ -164,6 +164,22 @@ class TestHelpersPath(TestCase):
         self.assertFalse(p.joinpath("test2.txt").exists())
         PATH2.remove()
     
+    def test_mirror_path_keeps_existing_links(self):
+        src, dst = Path(TEST + "-src", create=True), Path(TEST + "-dst", create=True)
+        self.addCleanup(src.remove)
+        self.addCleanup(dst.remove)
+        src.joinpath("a").touch()
+        src.joinpath("b").touch()
+        src.joinpath("c").touch()
+        dst.joinpath("a").symlink_to(str(src.joinpath("b").absolute()))  # a link that mirror did not create
+        dst.joinpath("c").symlink_to("does-not-exist")                     # a broken link
+        p = MirrorPath(str(dst), str(src))
+        self.assertTrue(p.joinpath("b").is_symlink())
+        p.unmirror()
+        self.assertFalse(p.joinpath("b").is_symlink())
+        self.assertTrue(p.joinpath("a").is_symlink())
+        self.assertTrue(p.joinpath("c").is_symlink())
+    
     def test_project_path(self):
         self.assertRaises(ValueError, ProjectPath, FILE)
         p = ProjectPath(str(TPATH2), {'README': "#TODO: test", 'folder': {'file1': "test file", 'file2': None}})

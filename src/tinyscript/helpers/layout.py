@@ -57,7 +57,7 @@ def __init_tables():
             for row in self.table_data:
                 for i, v in enumerate(row):
                     if len(str(v)) > 0:
-                        row[i] = "\n".join(textwrap.wrap(str(v), c_widths[i]))
+                        row[i] = "\n".join(textwrap.wrap(str(v), max(1, c_widths[i])))
             # configure the title
             self.title_ = title  # define another title to format it differently
             self.title_ul_char = title_ul_char

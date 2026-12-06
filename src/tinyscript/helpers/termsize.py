@@ -65,7 +65,8 @@ def _get_terminal_size_linux():
             import fcntl
             import termios
             cr = struct.unpack('hh', fcntl.ioctl(fd, termios.TIOCGWINSZ, '1234'))
-            return cr
+            # a size of 0 means unknown (e.g. a new pseudo-terminal)
+            return cr if all(x > 0 for x in cr) else None
         except:
             pass
 
