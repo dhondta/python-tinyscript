@@ -21,9 +21,18 @@ is_dir = is_folder = os.path.isdir
 is_executable = lambda f: os.access(f, os.X_OK)
 is_file = os.path.isfile
 is_filemode = lambda m: len(m) == 3 and all(g.isdigit() and int(g) in range(8) for g in m)
-is_filetype = lambda f, t: is_file(f) and re.search(t, magic.from_file(f)) is not None
+is_filetype = lambda f, t: is_file(f) and re.search(t, _magic(f)) is not None
 is_in_path = lambda p: p in [x.rstrip(sep) for x in environ['PATH'].split(":;"[WINDOWS])]
-is_mimetype = lambda f, m: is_file(f) and re.search(m, magic.from_file(f, mime=True)) is not None
+is_mimetype = lambda f, m: is_file(f) and re.search(m, _magic(f, True)) is not None
+
+
+def _magic(path, mime=False):
+    """ Get the file type (or MIME type) of a file with either python-magic (from PyPI) or the libmagic bindings packaged
+         by some Linux distributions (e.g. python3-magic on Debian/Ubuntu), as both are imported as 'magic'. """
+    if hasattr(magic, "from_file"):
+        return magic.from_file(path, mime=mime)
+    r = magic.detect_from_filename(path)
+    return r.mime_type if mime else r.name
 
 
 # file and folder-related argument types

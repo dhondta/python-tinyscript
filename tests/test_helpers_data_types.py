@@ -60,6 +60,20 @@ class TestHelpersDataTypes(TestCase):
         self.assertEqual(file_mode("666"), 438)
         self.assertRaises(ValueError, file_mode, "BAD")
 
+    def test_file_type_with_distribution_magic(self):
+        # the libmagic bindings of Linux distributions (e.g. python3-magic) have detect_from_filename and no from_file
+        from collections import namedtuple
+        from types import SimpleNamespace
+        import tinyscript.helpers.data.types.files as files
+        result = namedtuple("FileMagic", ["mime_type", "encoding", "name"])("text/plain", "us-ascii", "ASCII text")
+        with open("test-magic.txt", 'w') as f:
+            f.write("test")
+        with mock_patch.object(files, "magic", SimpleNamespace(detect_from_filename=lambda p: result)):
+            self.assertTrue(is_filetype("test-magic.txt", "ASCII text"))
+            self.assertTrue(is_mimetype("test-magic.txt", "text/plain"))
+            self.assertFalse(is_mimetype("test-magic.txt", "image/png"))
+        remove("test-magic.txt")
+    
     def test_general_purpose_types(self):
         self.assertEqual(int_range(1, 2), 1)
         self.assertEqual(int_range(2, 1, 5), 2)

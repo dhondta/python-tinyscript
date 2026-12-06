@@ -21,6 +21,7 @@ from .notify import *
 from .parser import *
 from .password import *
 from .path import *
+from .shell import *
 from .termsize import *
 from .text import *
 from .timeout import *
@@ -42,13 +43,14 @@ from .notify import __features__ as _notify
 from .parser import __features__ as _parser
 from .password import __features__ as _pswd
 from .path import __features__ as _path
+from .shell import __features__ as _shell
 from .termsize import __features__ as _tsize
 from .text import __features__ as _text
 from .timeout import __features__ as _to
 
 
 __helpers__ = _attack + _common + _data + _dec + _dict + _docs + _expr + _fexec + _inputs + _layout + _lic + _notify + \
-              _parser + _path + _pswd + _tsize + _text + _to
+              _parser + _path + _pswd + _shell + _tsize + _text + _to
 
 ts = ModuleType("ts", """
     Tinyscript helpers

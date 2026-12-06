@@ -30,18 +30,23 @@ def set_progress_items(glob):
                 if hasattr(tqdm.tqdm, name) and self._tqdm is not None:
                     return getattr(self._tqdm, name)
                 raise AttributeError("ProgressManager instance has no attribute '{}'".format(name))
+            # without the progress mode, the methods of the progress bar (e.g. update) do nothing
+            return lambda *a, **kw: None
         
         def range(self, *args, **kwargs):
-            """ Dummy alias to trange. """
+            """ Dummy alias to trange ; without the progress mode, this is a simple range. """
             if enabled:
                 self._tqdm = tqdm.trange(*args, **kwargs)
                 return self._tqdm
+            return range(*args)
         
         def start(self, *args, **kwargs):
+            """ Start a progress bar over an iterable ; without the progress mode, return the iterable itself. """
             if enabled:
                 self.stop()
                 self._tqdm = tqdm.tqdm(*args, **kwargs)
                 return self._tqdm
+            return args[0] if len(args) > 0 else kwargs.get('iterable')
         
         def stop(self):
             """ Closing method. """

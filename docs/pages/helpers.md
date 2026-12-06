@@ -94,6 +94,7 @@ It also provides some other utility functions, decorators, context managers and 
 `ts.get_terminal_size` | cross-platform terminal size function
 `ts.human_readable_size` | simple function to convert a size in bytes to a relevant shorter size in kilobytes, megabytes, ...
 `ts.is_admin` | cross-platform function to check if the user executing the script is administrator
+`ts.PseudoShell` | interactive shell-like loop sending each command to an input function and displaying what it (or an output function) returns, e.g. for driving a Web shell as if it were a local shell (see [below](#pseudo-shell))
 `ts.pad` | String padding function, supporting `ansic9.23`, `incremental`, `iso7816-4`, `pkcs5`, `pkcs7` and `w3c` algorithms
 `ts.set_exception` | Set a custom exception given its name and parent (defaults to `ValueError`) into the builtins
 `ts.silent` | decorator for silencing `stdout` and `stderr` of a function
@@ -102,8 +103,8 @@ It also provides some other utility functions, decorators, context managers and 
 `ts.stdin_pipe` | iterator of STDIN lines
 `ts.strings` | generator for yielding strings with a minimal length and characters in a given charset from a string buffer
 `ts.strings_from_file` | same as `ts.strings` but yielding strings from a file
-`ts.timeout` | decorator for applying a timeout to a function
-`ts.Timeout` | context manager for applying a timeout to a code block (raising the built-in `TimeoutError`)
+`ts.timeout` | decorator for applying a timeout to a function (same arguments as `ts.Timeout`)
+`ts.Timeout` | context manager for applying a timeout (in seconds, possibly a float) to a code block ; with `stop=True`, it raises the built-in `TimeoutError`, otherwise it only interrupts the block ; it relies on `SIGALRM`, hence only works in the main thread and not on Windows
 `ts.unpad` | String unpadding function (complementary of `ts.pad`)
 `ts.urlparse` | shortcut to `urllib.parse.urlparse`
 `ts.urlparse_query` | shortcut to `urllib.parse.parse_qs`
@@ -111,6 +112,40 @@ It also provides some other utility functions, decorators, context managers and 
 `ts.xor_file` | XOR a file with a given key
 `ts.withrepr` | decorator for modifying the representation of a function
 `ts.zeropad` | decorator for zero-padding the result of either an input function or a value, depending on the output value (binary string is padded with "`0`", normal string is padded with "`\x00`", etc).
+
+### Pseudo-shell
+
+`ts.PseudoShell` turns any way of executing a command remotely into an interactive shell. It takes an input function, which sends a command to the target and returns its output (as a string or bytes), and optionally an output function, for targets whose output is retrieved separately (e.g. with a second request):
+
+```python
+from tinyscript import *
+import requests
+
+if __name__ == '__main__':
+    parser.add_argument("url", help="URL of the Web shell, e.g. http://target/shell.php")
+    initialize()
+    send = lambda cmd: requests.get(args.url, params={'cmd': cmd}).text
+    ts.PseudoShell(send, prompt="webshell$ ", banner="Connected to " + args.url, history=".webshell_history").run()
+```
+
+**Argument** | **Description**
+--- | ---
+`input_func` | function sending a command to the target ; it returns the output, or `None` if `output_func` retrieves it
+`output_func` | function called without argument after `input_func`, returning the output of the command
+`prompt` | prompt string, or function returning it (e.g. for showing the remote working directory) ; defaults to `"$ "`
+`banner` / `exitmsg` | messages displayed when the shell starts and stops
+`history` | file where the command history is kept between sessions
+`exit_commands` | commands that stop the shell ; defaults to `exit` and `quit` (Ctrl+D also stops it)
+`read` / `write` | functions used to interact with the user ; default to `input` and `print`
+
+Empty lines are ignored, and an exception raised by `input_func` or `output_func` is displayed without stopping the shell. Like in a real shell, Ctrl+C cancels the current line or the running command instead of stopping the script. Commands handled locally, without being sent to the target, are added by subclassing and defining `do_[name]` methods, which are also completed with the Tab key ; a method returning `True` stops the shell:
+
+```python
+class WebShell(ts.PseudoShell):
+    def do_download(self, args):
+        Path(args).write_text(self.execute(f"cat {args}"))
+```
+`execute(command)` sends a single command and returns its output as a string, without displaying it.
 
 -----
 

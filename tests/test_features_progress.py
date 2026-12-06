@@ -31,4 +31,15 @@ class TestProgress(TestCase):
             continue
         for i in progressbar([1, 2, 3]):
             continue
-
+    
+    def test_progress_disabled(self):
+        a = FakeNamespace()
+        a.progress = False
+        g = {'args': a}
+        set_progress_items(g)
+        self.assertEqual(list(g['progressbar'](3)), [0, 1, 2])
+        self.assertEqual(list(g['progressbar']([1, 2], desc="test")), [1, 2])
+        p = g['progress_manager']
+        self.assertEqual(list(p.range(2)), [0, 1])
+        self.assertIsNone(p.update(1))
+        p.stop()

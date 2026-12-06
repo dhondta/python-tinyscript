@@ -42,6 +42,35 @@ def _make_report(glob, report_func):
     return getattr(r, output)() if output == "pdf" else getattr(r, output)(save_to_file=True)
 
 
+def _propagate_options(parser, actions):
+    """ Silently add the given options to all the subparsers of the parser, recursively.
+    
+    The copies are hidden from the help and have SUPPRESS as their default, so that they only set a value when they are
+     used after the subcommand (otherwise, they would overwrite the value parsed by the parent parser). The option
+     strings that a subparser already defines are left to it.
+    """
+    from copy import copy
+    # not propagated: the actions that output something and exit (help, version, ...), as they have no destination, and
+    #  the options kept in the private attributes of the namespace (e.g. write_config), as argparse only copies the
+    #  public attributes from the namespace of a subparser
+    actions = [a for a in actions if a.dest not in [SUPPRESS, "help"] + Namespace.excludes and a.dest[:1] != "_"]
+    todo, seen = [parser], {parser}
+    while todo:
+        for action in todo.pop()._actions:
+            if not isinstance(action, argparse._SubParsersAction):
+                continue
+            for subparser in set(action._name_parser_map.values()) - seen:
+                seen.add(subparser)
+                todo.append(subparser)
+                for a in actions:
+                    opts = [o for o in a.option_strings if o not in subparser._option_string_actions]
+                    if len(opts) == 0:
+                        continue
+                    a = copy(a)
+                    a.option_strings, a.default, a.help, a.required = opts, SUPPRESS, SUPPRESS, False
+                    subparser._add_action(a)
+
+
 def _save_config(glob):
     cf = _arg(glob['args'], "write_config")
     if cf:
@@ -150,6 +179,7 @@ def initialize(add_banner=False,
     # this allows to ensure that another call to initialize(...) will have a clean list of calls and an empty _config
     #  attribute
     ArgumentParser.reset()
+    n_tool_actions = len(p._actions)  # the next actions are the options of Tinyscript's features
     i = p.add_argument_group("extra arguments")
     # configure documentation formatting
     configure_docformat(glob)
@@ -267,6 +297,8 @@ def initialize(add_banner=False,
         if LINUX:
             i.add_argument("-s", "--syslog", action="store_true", last=True, suffix="mode",
                            help=gt("log to /var/log/syslog"))
+    # make the options of the features also usable after a subcommand (e.g. "tool setup -v" like "tool -v setup")
+    _propagate_options(p, p._actions[n_tool_actions:])
     # if enabled, apply argcomplete's auto-completion
     if autocomplete:
         from argcomplete import autocomplete

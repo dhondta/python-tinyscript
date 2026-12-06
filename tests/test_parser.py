@@ -331,3 +331,18 @@ class TestParser(TestCase):
             initialize(add_config=True)
         self.assertEqual((args.x, args.cmd), ("z", None))
         remove(INI)
+    
+    def test_feature_options_after_subcommand(self):
+        global parser
+        temp_stdout(self)
+        for argv, verbose, progress in [(["sub"], False, False), (["sub", "-v"], True, False),
+                                        (["-v", "sub"], True, False), (["sub", "--progress", "-p", "x"], False, True),
+                                        (["sub", "deep", "-v"], True, False)]:
+            parser = proxy_parser
+            sys.argv[1:] = argv
+            sub = parser.add_subparsers(dest="command").add_parser("sub", help="subcommand")
+            sub.add_argument("-p", "--path")  # clashes with the short option of --progress
+            sub.add_subparsers(dest="subcommand").add_parser("deep", help="nested subcommand")
+            initialize(add_progress=True)
+            self.assertEqual((args.command, args.verbose, args.progress), ("sub", verbose, progress), argv)
+            self.assertEqual(args.path, "x" if "-p" in argv else None)

@@ -2,6 +2,8 @@
 
 This page describes, step by step, how a Tinyscript tool is put together. For a hands-on walkthrough, see the [quick start](quickstart.md) first.
 
+![Creating a tool in six steps](img/create-tool.png)
+
 A Tinyscript tool always follows the same structure:
 
 ```python
@@ -146,6 +148,8 @@ with commands.add_parser("decrypt", help="decrypt a message") as dec:
     dec.add_argument("message")
 initialize()
 ```
+
+The options of the features (`-v`, `--progress`, `--stats`, ...) can also be given after a subcommand: `tool.py encrypt -v hello` works like `tool.py -v encrypt hello`. They are not repeated in the help of the subcommands, and an option that a subcommand defines itself takes precedence. Only the options that output something and exit (`--help`, `--version`, ...) and `-w`/`--write-config` must come before the subcommand.
 
 !!! warning "Option name clashes"
 

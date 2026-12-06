@@ -131,7 +131,7 @@ for i in progressbar(10):
 ...
 ```
 
-This adds the `-p`/`--progress` option. Without it, the progress bars are not displayed.
+This adds the `-p`/`--progress` option. Without it, the progress bars are not displayed: `progressbar(...)` returns the iterable itself (or a `range`), and the methods of `progress_manager` (`update`, ...) do nothing, so the same code works with and without the option.
 
 The global scope gets:
 
