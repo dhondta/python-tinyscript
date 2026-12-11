@@ -3,11 +3,11 @@
 <h3 align="center">Make a CLI tool with very few lines of code.</h3>
 
 [![PyPi](https://img.shields.io/pypi/v/tinyscript.svg)](https://pypi.python.org/pypi/tinyscript/)
+[![Python Versions](https://img.shields.io/pypi/pyversions/tinyscript.svg)](https://pypi.python.org/pypi/tinyscript/)
 [![Read The Docs](https://readthedocs.org/projects/python-tinyscript/badge/?version=latest)](https://python-tinyscript.readthedocs.io/en/latest/?badge=latest)
 [![Build Status](https://github.com/dhondta/python-tinyscript/actions/workflows/python-package.yml/badge.svg)](https://github.com/dhondta/python-tinyscript/actions/workflows/python-package.yml)
+[![Security](https://github.com/dhondta/python-tinyscript/actions/workflows/security.yml/badge.svg)](https://github.com/dhondta/python-tinyscript/actions/workflows/security.yml)
 [![Coverage Status](https://raw.githubusercontent.com/dhondta/python-tinyscript/coverage-badge/docs/coverage.svg)](#)
-[![Python Versions](https://img.shields.io/pypi/pyversions/tinyscript.svg)](https://pypi.python.org/pypi/tinyscript/)
-[![Known Vulnerabilities](https://snyk.io/test/github/dhondta/python-tinyscript/badge.svg?targetFile=requirements.txt)](https://snyk.io/test/github/dhondta/python-tinyscript?targetFile=requirements.txt)
 [![License](https://img.shields.io/pypi/l/tinyscript.svg)](https://pypi.python.org/pypi/tinyscript/)
 
 This library is aimed to provide useful features and helpers in order to shorten the number of required lines of code for writing simple and nice-looking command-line interface tools. It is based on `argparse` and is considered a **development kit**, on the contrary of popular **frameworks** like [`cement`](https://builtoncement.com/), [`click`](https://click.palletsprojects.com) or [`docopt`](http://docopt.org), as it is not aimed to reinvent the wheel in yet another paradigm.
@@ -35,11 +35,11 @@ Note that, while star imports should be avoided according to Python's style guid
 It is designed to be as simple and straightforward to use as possible. In order to learn and use it, you only need your browser (for consulting the documentation), a text editor and a good Python Interpreter (e.g. [IDLE](https://docs.python.org/3/library/idle.html)) for using auto-completion or an IDE like [PyCharm](https://www.jetbrains.com/pycharm/) to get helpers suggested.
 
 The point is that you will use:
-- [features](https://python-tinyscript.readthedocs.io/en/latest/utility.html), enabled by setting flags in the "master" function called `ìnitialize`
+- [features](https://python-tinyscript.readthedocs.io/en/latest/utility.html), enabled by setting flags in the "master" function called `initialize`
 - [helpers](https://python-tinyscript.readthedocs.io/en/latest/helpers.html), grouped under the "master" submodule called `ts`
 - [reporting](https://python-tinyscript.readthedocs.io/en/latest/reporting.html) objects from the global scope
 
-Please see the [example tools](#example-tools) herebelow for examples of usage of features, helpers and reporting.
+Please see the [example tools](#mag-example-tools) herebelow for examples of usage of features, helpers and reporting.
 
 ## :fast_forward: Quick Start
 
@@ -67,7 +67,7 @@ Please see the [example tools](#example-tools) herebelow for examples of usage o
 - [Paddinganograph](https://gist.github.com/dhondta/90a07d9d106775b0cd29bb51ffe15954) (base32/64 padding-based steganography)
 - [PDF Passwords Bruteforcer](https://gist.github.com/dhondta/efe84a92e4dfae3b6c14932c73ab2577) (bruteforce tool)
 - [Solitaire Cipher](https://gist.github.com/dhondta/1858f406fc55e5e5d440ff26432ad0a4) (encryption)
-- [StegoEMD](https://gist.github.com/dhondta/7a7339eb5f5de61c6bd1365ace6e1581) (Exploiting Modification Direction))
+- [StegoEMD](https://gist.github.com/dhondta/7a7339eb5f5de61c6bd1365ace6e1581) (Exploiting Modification Direction)
 - [StegoLSB](https://gist.github.com/dhondta/d2151c82dcd9a610a7380df1c6a0272c) (Least Significant Bit)
 - [StegoPIT](https://gist.github.com/dhondta/30abb35bb8ee86109d17437b11a1477a) (Pixel Indicator Technique)
 - [StegoPVD](https://gist.github.com/dhondta/feaf4f5fb3ed8d1eb7515abe8cde4880) (Pixel Value Differencing)
@@ -84,12 +84,5 @@ Please see the [example tools](#example-tools) herebelow for examples of usage o
 - [Recursive Compression](https://github.com/dhondta/recursive-compression)
 - [WebGrep](https://github.com/dhondta/webgrep) (Web text search)
 - [Zotero CLI](https://github.com/dhondta/zotero-cli)
-
-
-## :clap:  Supporters
-
-[![Stargazers repo roster for @dhondta/python-tinyscript](https://reporoster.com/stars/dark/dhondta/python-tinyscript)](https://github.com/dhondta/python-tinyscript/stargazers)
-
-[![Forkers repo roster for @dhondta/python-tinyscript](https://reporoster.com/forks/dark/dhondta/python-tinyscript)](https://github.com/dhondta/python-tinyscript/network/members)
 
 <p align="center"><a href="#top"><img src="https://img.shields.io/badge/Back%20to%20top--lightgrey?style=social" alt="Back to top" height="20"/></a></p>

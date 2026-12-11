@@ -81,6 +81,8 @@ The GitHub Actions workflow `.github/workflows/python-package.yml` runs on every
 - **coverage**: on pushes to `main`, makes the coverage badge from the Python 3.13 test run and pushes it, alone, to the `coverage-badge` branch (the workflow never commits to `main`);
 - **deploy**: on pushes to `main`, builds the package and publishes it to [PyPI](https://pypi.org/project/tinyscript/) when the version in `src/tinyscript/VERSION.txt` is not on PyPI yet.
 
+The workflow `.github/workflows/security.yml` audits the dependencies (see [Security](#security)).
+
 The workflow `.github/workflows/scripts-list.yml` publishes `docs/scripts.list`, the default source of [`tsm`](cli/tsm.md), on every push to `main`, daily and on demand: it sets the SHA256 hash of each script (`tsm sign-list --no-sign`), and if the result differs from the published list, signs it with a signing subkey of the [author's key](cli/tsm.md#signed-sources) (secrets `SCRIPTS_SIGNING_KEY` and `SCRIPTS_SIGNING_PASSPHRASE`), checks the signature with the key bundled with Tinyscript, and pushes the list and its signature, alone, to the `scripts-list` branch. The daily run follows the gists that are updated without changing the list.
 
 -----
@@ -96,4 +98,6 @@ The workflow `.github/workflows/scripts-list.yml` publishes `docs/scripts.list`,
 
 ## Security
 
-Please do not report security vulnerabilities in public issues. Use GitHub's [private vulnerability reporting](https://github.com/dhondta/python-tinyscript/security/advisories/new) instead (the repository's *Security* tab, then *Report a vulnerability*). Only the latest release is supported with security fixes.
+Please do not report security vulnerabilities in public issues. See the [security policy](https://github.com/dhondta/python-tinyscript/blob/main/SECURITY.md): report them privately through GitHub's [private vulnerability reporting](https://github.com/dhondta/python-tinyscript/security/advisories/new) (the repository's *Security* tab, then *Report a vulnerability*). Only the latest release is supported with security fixes.
+
+The dependencies are audited for known vulnerabilities with [pip-audit](https://github.com/pypa/pip-audit) by the `security` workflow (`.github/workflows/security.yml`), on every push and pull request to `main` and weekly, separately from the build so that a new advisory never blocks a release. [Dependabot](https://docs.github.com/en/code-security/dependabot) (`.github/dependabot.yml`) opens the security updates of the dependencies, and groups the updates of the GitHub Actions in a monthly pull request.
