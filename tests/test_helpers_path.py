@@ -195,6 +195,28 @@ class TestHelpersPath(TestCase):
         p = p2.load()
         self.assertFalse(p2.exists())
         self.assertTrue(p.exists())
+        self.assertEqual(p.joinpath("folder", "file1").read_text(), "test file")
+        # with a password, the archive is encrypted (AES) and cannot be extracted without it
+        p2 = p.archive(password="secret")
+        self.assertRaises(RuntimeError, p2.load, remove=False)
+        self.assertRaises(RuntimeError, p2.load, password="wrong", remove=False)
+        p = p2.load(password="secret")
+        self.assertEqual(p.joinpath("folder", "file1").read_text(), "test file")
+    
+    def test_project_path_archive_traversal(self):
+        from pyzipper import AESZipFile
+        tmp = Path(str(TPATH2) + "-traversal", create=True)
+        try:
+            archive = tmp.joinpath("evil.zip")
+            with AESZipFile(str(archive), 'w') as z:
+                z.writestr("../escaped.txt", "outside")
+                z.writestr("inside.txt", "inside")
+            p = ProjectPath(str(archive)).load(path=str(tmp.joinpath("out")))
+            self.assertTrue(p.joinpath("inside.txt").exists())
+            self.assertTrue(p.joinpath("escaped.txt").exists())
+            self.assertFalse(tmp.joinpath("escaped.txt").exists())
+        finally:
+            tmp.remove()
     
     def test_python_path(self):
         p = PythonPath(TPATH2, remove_cache=True)

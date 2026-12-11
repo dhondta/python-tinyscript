@@ -97,7 +97,6 @@ dependencies = [
   "plyer>=2.0.0",
   "pydyf>=0.11.0",
   "pygments>=2.20.0",  # SNYK-PYTHON-PYGMENTS-15746419
-  "pyminizip",
   "pynput",
   "pypandoc",
   "pypiwin32; sys_platform=='win32'",
@@ -105,6 +104,7 @@ dependencies = [
   "python-magic",
   "python-slugify",
   "pyyaml>=5.3.1",
+  "pyzipper>=0.4.0",  # GHSA-crqm-m339-7m2p ; replaces pyminizip (PYSEC-2026-501, unmaintained)
   "requests>=2.32.2",  # SNYK-PYTHON-REQUESTS-6928867
   "rich",
   "setuptools>=82.0.0",

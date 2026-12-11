@@ -530,16 +530,14 @@ class ProjectPath(Path):
             raise ValueError("Already an archive")
         password = getpass() if ask else password
         dst = Path(path or (str(self) + ".zip"))
-        src_list, dst_list = [], []
-        for f in self.walk(filter_func=lambda p: p.is_file()):
-            src_list.append(str(f))
-            dst_list.append(str(f.relative_to(self).dirname))
-        # Pyminizip changes the current working directory after creation of an archive ; so backup the current
-        #  working directory to restore it after compression
-        from pyminizip import compress_multiple, uncompress
-        cwd = os.getcwd()
-        compress_multiple(src_list, dst_list, str(dst), password or "", 9)
-        os.chdir(cwd)
+        # with a password, the archive is encrypted with AES (WinZip AE-2), which 7-Zip and recent unzip tools support
+        from pyzipper import AESZipFile, WZ_AES, ZIP_DEFLATED
+        with AESZipFile(str(dst), 'w', compression=ZIP_DEFLATED, compresslevel=9,
+                        encryption=WZ_AES if password else None) as z:
+            if password:
+                z.setpassword(password.encode())
+            for f in self.walk(filter_func=lambda p: p.is_file()):
+                z.write(str(f), f.relative_to(self).as_posix())
         if remove:
             self.remove()
         return ProjectPath(dst)
@@ -567,12 +565,13 @@ class ProjectPath(Path):
             raise ValueError("Not an archive")
         password = getpass() if ask else password
         dst = Path(path or str(self.dirname.joinpath(self.stem)), create=True)
-        # Pyminizip changes the current working directory after extraction of an archive ; so backup the current
-        #  working directory to restore it after decompression
-        from pyminizip import uncompress
-        cwd = os.getcwd()
-        uncompress(str(self), password or "", str(dst), False)
-        os.chdir(cwd)
+        # reads archives encrypted with AES or with the legacy ZipCrypto ; like zipfile, extractall() removes the
+        #  absolute and parent ("..") components of the member names, so that nothing is extracted outside dst
+        from pyzipper import AESZipFile
+        with AESZipFile(str(self)) as z:
+            if password:
+                z.setpassword(password.encode())
+            z.extractall(str(dst))
         if remove:
             self.remove()
         return ProjectPath(dst)
