@@ -1,0 +1,86 @@
+# This workflow publishes docs/scripts.list, the default source of the Tiny Scripts Manager (tsm), with the SHA256
+#  hash of each script and a detached GnuPG signature, alone on the orphan branch scripts-list (main is never modified)
+# It runs on every push to main, and daily so that the hashes follow the gists updated without changing the list
+
+name: scripts-list
+
+on:
+  push:
+    branches: [ "main" ]
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scripts-list
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    # the signing key is only available in the upstream repository
+    if: github.repository == 'dhondta/python-tinyscript'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.13"
+    - name: Install Tinyscript
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install .
+    - name: Set the hashes of the scripts
+      # fails (and nothing is published) if a script cannot be downloaded
+      run: tsm sign-list docs/scripts.list --no-sign
+    - name: Compare with the published list
+      id: diff
+      run: |
+        git fetch --depth=1 origin scripts-list 2>/dev/null || { echo "changed=true" >> $GITHUB_OUTPUT; exit 0; }
+        changed=false
+        for f in $(git ls-files 'docs/*.list') $(git ls-tree -r --name-only FETCH_HEAD -- docs | grep '\.list$'); do
+          git show FETCH_HEAD:$f 2>/dev/null | cmp -s - $f || changed=true
+        done
+        echo "changed=$changed" >> $GITHUB_OUTPUT
+        [ "$changed" = true ] || echo "Scripts list unchanged"
+    - name: Sign the list
+      if: steps.diff.outputs.changed == 'true'
+      env:
+        SIGNING_KEY: ${{ secrets.SCRIPTS_SIGNING_KEY }}
+        SIGNING_PASSPHRASE: ${{ secrets.SCRIPTS_SIGNING_PASSPHRASE }}
+      run: |
+        export GNUPGHOME=$(mktemp -d)
+        printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
+        # nested lists are pinned by their hash in the signed list, so only the top list is signed
+        printf '%s' "$SIGNING_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --armor \
+          --detach-sign --output docs/scripts.list.asc docs/scripts.list
+        gpgconf --kill all
+        rm -rf "$GNUPGHOME"
+    - name: Verify the signature as tsm does
+      if: steps.diff.outputs.changed == 'true'
+      # with the key bundled with Tinyscript, so that a subkey missing from it is detected before publishing
+      run: |
+        python - <<'EOF'
+        import sys
+        import tinyscript.__main__ as tsm
+        tsm._import_key(str(tsm.DEFAULT_KEY_FILE))
+        data, sig = tsm.Path("docs/scripts.list").read_bytes(), tsm.Path("docs/scripts.list.asc").read_bytes()
+        if not tsm._verify(data, sig, [tsm.DEFAULT_KEY]):
+            sys.exit("The signature does not verify with src/tinyscript/scripts.key.asc")
+        EOF
+    - name: Publish the list
+      if: steps.diff.outputs.changed == 'true'
+      run: |
+        git config --local user.email "github-actions[bot]@users.noreply.github.com"
+        git config --local user.name "github-actions[bot]"
+        files="$(git ls-files 'docs/*.list') docs/scripts.list.asc"
+        git checkout --orphan scripts-list
+        git rm -rqf --cached .
+        git add -f $files
+        git commit -m "Update scripts list"
+        git push origin scripts-list --force

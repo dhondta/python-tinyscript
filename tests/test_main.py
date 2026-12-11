@@ -6,6 +6,8 @@ The commands run in a subprocess with a temporary home folder, so that the user'
 """
 import json
 import os
+import re
+import shutil
 import subprocess
 from functools import partial
 from http.server import HTTPServer, SimpleHTTPRequestHandler
@@ -47,12 +49,16 @@ class TestTsm(TestCase):
             f.write(content)
         return self.url + name
 
-    def tsm(self, *args):
+    def tsm(self, *args, code=None, gnupghome=None):
         env = dict(os.environ, HOME=self.home, PATH=join(self.home, ".bin") + os.pathsep + os.environ['PATH'])
+        env.pop('GNUPGHOME', None)
+        if gnupghome:
+            env['GNUPGHOME'] = gnupghome
         env.pop('PYTHONPATH', None)
         env['PYTHONPATH'] = join(dirname(dirname(__file__)), "src")
-        p = subprocess.run([sys.executable, "-W", "ignore", "-c", "from tinyscript.__main__ import main; main()"] + \
-                           list(args), env=env, capture_output=True, text=True, timeout=60)
+        code = code or "from tinyscript.__main__ import main; main()"
+        p = subprocess.run([sys.executable, "-W", "ignore", "-c", code] + list(args), env=env, capture_output=True,
+                           text=True, timeout=60)
         return p.stdout + p.stderr
 
     def test_add_source_one_per_line(self):
@@ -68,6 +74,134 @@ class TestTsm(TestCase):
 
     def test_http_error_message(self):
         self.assertIn("status code: 404", self.tsm("add-source", self.url + "missing.list", "--fetch"))
+
+    def test_nested_lists(self):
+        self.serve("nested-a.py", SCRIPT % "1.0")
+        self.serve("nested-b.py", SCRIPT % "1.0")
+        # a nested list with a relative link, an aliased absolute link and a cycle back to the top-level list
+        self.serve("sub.list", "nested-b.py|nested-alias\n%s\nmain.list\n" % (self.url + "nested-a.py"))
+        url = self.serve("main.list", "# comment\nsub.list\n")
+        out = self.tsm("update", "-s", url)
+        self.assertIn("Fetching nested list", out)
+        self.assertIn("already fetched", out)
+        with open(self.cache) as f:
+            scripts = json.load(f).get(url, {})
+        self.assertEqual(scripts.get("nested-a", {}).get('link'), self.url + "nested-a.py")
+        self.assertEqual(scripts.get("nested-alias", {}).get('link'), self.url + "nested-b.py")
+        self.assertNotIn("sub", scripts)
+        self.assertIn("installed", self.tsm("install", "nested-alias", "-s", url))
+        # a missing nested list does not prevent the other scripts from being cached
+        url = self.serve("broken.list", "missing.list\nnested-a.py\n")
+        self.assertIn("status code: 404", self.tsm("update", "-s", url))
+        with open(self.cache) as f:
+            self.assertIn("nested-a", json.load(f).get(url, {}))
+
+    def test_default_source_key(self):
+        code = "import tinyscript.__main__ as m; print(m._get_sources()[m.DEFAULT_SOURCE] == [m.DEFAULT_KEY]); " \
+               "print(m.DEFAULT_KEY); print(m.DEFAULT_KEY_FILE)"
+        out = self.tsm(code=code).split()
+        self.assertEqual(out[0], "True")
+        if shutil.which("gpg"):
+            p = subprocess.run(["gpg", "--show-keys", "--with-colons", out[2]], capture_output=True, text=True)
+            fprs = [l.split(":")[9] for l in p.stdout.splitlines() if l.startswith("fpr")]
+            self.assertEqual(fprs[:1], [out[1]])
+
+    def test_migrate_default_source(self):
+        new = "https://raw.githubusercontent.com/dhondta/python-tinyscript/scripts-list/docs/scripts.list"
+        old = "https://raw.githubusercontent.com/dhondta/python-tinyscript/main/docs/scripts.list"
+        self.tsm("list")  # creates sources.conf and the cache folder
+        with open(self.sources) as f:
+            backup = f.read()
+        with open(self.sources, 'w') as f:
+            f.write("# comment\n%s\nhttps://example.com/other.list\n%s\n" % (old, old))
+        with open(self.cache, 'w') as f:
+            json.dump({old: {'stegolsb': {'link': "https://example.com/stegolsb.py"}}}, f)
+        try:
+            self.assertIn("Default source replaced", self.tsm("list"))
+            with open(self.sources) as f:
+                self.assertEqual(f.read(), "# comment\n%s\nhttps://example.com/other.list\n" % new)
+            with open(self.cache) as f:
+                self.assertNotIn(old, json.load(f))
+            self.assertNotIn("Default source replaced", self.tsm("list"))
+        finally:
+            with open(self.sources, 'w') as f:
+                f.write(backup)
+
+    def test_signed_source(self):
+        if shutil.which("gpg") is None:
+            self.skipTest("gpg is not installed")
+        gnupg = join(self.tmp.name, "gnupg")
+        makedirs(gnupg, mode=0o700)
+        gpg = ["gpg", "--homedir", gnupg, "--batch", "--passphrase", ""]
+        try:
+            subprocess.run(gpg + ["--quick-gen-key", "tsm test <test@example.com>", "ed25519", "sign", "never"],
+                           check=True, capture_output=True, timeout=60)
+            key = subprocess.run(gpg + ["--armor", "--export"], check=True, capture_output=True).stdout.decode()
+            self.serve("signed-key.asc", key)
+            script, nested = self.serve("signed-a.py", SCRIPT % "1.0"), self.serve("signed-b.py", SCRIPT % "1.0")
+            self.serve("signed-sub.list", "signed-b.py\n")
+            url = self.serve("signed.list", "# signed list\n%s|signed-alias\nsigned-sub.list\n" % script)
+            # sign-list sets the hashes of the scripts and of the nested list (processed first), then signs the list
+            out = self.tsm("sign-list", join(self.www, "signed.list"), gnupghome=gnupg)
+            self.assertIn("Signature written", out)
+            with open(join(self.www, "signed.list")) as f:
+                content = f.read()
+            self.assertRegex(content, r"signed-a\.py#sha256=[0-9a-f]{64}\|signed-alias\n")
+            self.assertRegex(content, r"signed-sub\.list#sha256=[0-9a-f]{64}\n")
+            with open(join(self.www, "signed-sub.list")) as f:
+                self.assertRegex(f.read(), r"^signed-b\.py#sha256=[0-9a-f]{64}\n$")
+            # add-source imports the key and records its fingerprint
+            out = self.tsm("add-source", url, "--key", self.url + "signed-key.asc", "--fetch")
+            self.assertIn("(signed)", out)
+            self.assertNotIn("is not signed", out)
+            with open(self.sources) as f:
+                self.assertRegex(f.read(), re.escape(url) + r" signed-by=[0-9A-F]{40}\n")
+            with open(self.cache) as f:
+                scripts = json.load(f)[url]
+            self.assertEqual(set(scripts), {"signed-alias", "signed-b"})
+            self.assertEqual(len(scripts['signed-b']['sha256']), 64)
+            self.assertIn("SHA256 verified", self.tsm("install", "signed-alias", "-s", url))
+            # a modified script is not installed
+            self.serve("signed-a.py", SCRIPT % "2.0")
+            self.assertIn("does not match the SHA256 hash", self.tsm("install", "signed-alias", "-s", url, "--force"))
+            with open(join(self.home, ".bin", "signed-alias")) as f:
+                self.assertIn('"1.0"', f.read())
+            # a modified nested list is rejected, while the scripts of the signed list are still cached
+            self.serve("signed-sub.list", "signed-b.py\nsigned-a.py\n")
+            self.assertIn("does not match its SHA256 hash", self.tsm("update", "-s", url))
+            with open(self.cache) as f:
+                self.assertEqual(set(json.load(f)[url]), {"signed-alias"})
+            # a modified list is rejected and removed from the cache
+            self.serve("signed.list", content + "signed-a.py\n")
+            self.assertIn("no valid signature", self.tsm("update", "-s", url))
+            with open(self.cache) as f:
+                self.assertNotIn(url, json.load(f))
+            # a list signed with another key is rejected too
+            subprocess.run(gpg + ["--quick-gen-key", "other <other@example.com>", "ed25519", "sign", "never"],
+                           check=True, capture_output=True, timeout=60)
+            self.serve("signed.list", content)
+            self.assertIn("Signature written", self.tsm("sign-list", join(self.www, "signed.list"), "-k",
+                                                        "other@example.com", gnupghome=gnupg))
+            self.assertIn("no valid signature", self.tsm("update", "-s", url))
+            # ... even when this key is trusted for another source, as each source is bound to its own keys
+            other = subprocess.run(gpg + ["--armor", "--export", "other@example.com"], check=True,
+                                   capture_output=True).stdout.decode()
+            self.serve("other-key.asc", other)
+            self.assertIn("Added source", self.tsm("add-source", self.url + "other.list", "-k",
+                                                   self.url + "other-key.asc"))
+            self.assertIn("no valid signature", self.tsm("update", "-s", url))
+            self.tsm("remove-source", self.url + "other.list")
+            self.assertIn("Removed source", self.tsm("remove-source", url))
+        finally:
+            for home in [gnupg, join(self.home, ".config", "tinyscript", "gnupg")]:
+                subprocess.run(["gpgconf", "--homedir", home, "--kill", "all"], capture_output=True)
+
+    def test_unsigned_source_with_hashes(self):
+        script = self.serve("hashed.py", SCRIPT % "1.0")
+        url = self.serve("hashed.list", "%s#sha256=%s|hashed\n" % (script, "0" * 64))
+        self.assertIn("is not signed", self.tsm("update", "-s", url))
+        self.assertIn("does not match the SHA256 hash", self.tsm("install", "hashed", "-s", url))
+        self.assertFalse(exists(join(self.home, ".bin", "hashed")))
 
     def test_update_specific_source_and_install(self):
         url = self.serve("test.list", "%s|tsm-test\n" % self.serve("tsm-test.py", SCRIPT % "1.0"))

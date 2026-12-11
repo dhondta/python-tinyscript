@@ -81,6 +81,8 @@ The GitHub Actions workflow `.github/workflows/python-package.yml` runs on every
 - **coverage**: on pushes to `main`, makes the coverage badge from the Python 3.13 test run and pushes it, alone, to the `coverage-badge` branch (the workflow never commits to `main`);
 - **deploy**: on pushes to `main`, builds the package and publishes it to [PyPI](https://pypi.org/project/tinyscript/) when the version in `src/tinyscript/VERSION.txt` is not on PyPI yet.
 
+The workflow `.github/workflows/scripts-list.yml` publishes `docs/scripts.list`, the default source of [`tsm`](cli/tsm.md), on every push to `main`, daily and on demand: it sets the SHA256 hash of each script (`tsm sign-list --no-sign`), and if the result differs from the published list, signs it with a signing subkey of the [author's key](cli/tsm.md#signed-sources) (secrets `SCRIPTS_SIGNING_KEY` and `SCRIPTS_SIGNING_PASSPHRASE`), checks the signature with the key bundled with Tinyscript, and pushes the list and its signature, alone, to the `scripts-list` branch. The daily run follows the gists that are updated without changing the list.
+
 -----
 
 ## Pull requests
