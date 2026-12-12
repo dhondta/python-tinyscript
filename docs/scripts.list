@@ -42,4 +42,4 @@ https://gist.githubusercontent.com/dhondta/f47b63d36decf151e5cf23abba613b63/raw/
 https://gist.githubusercontent.com/dhondta/82a7919f8aafc1393c37c2d0f06b77e8/raw/word-list-filter.py#sha256=c0b8a163880eb8d5f8f967489394191e0f41fbc77cba0413dbe8bda2dcd53e90|wlf
 https://gist.githubusercontent.com/dhondta/6c133993e870fae79845a0e84e5cf15d/raw/wp-log-parser.py#sha256=3819281f73315ab3f279229396460cce3d910ab018a193f6e666ff0fa738cd7f
 # Additional lists
-https://raw.githubusercontent.com/dhondta/cve-poc-scripts/refs/heads/main/scripts.list
+https://raw.githubusercontent.com/dhondta/cve-poc-scripts/scripts-list/scripts.list

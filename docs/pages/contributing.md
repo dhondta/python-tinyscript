@@ -55,7 +55,7 @@ pytest --cov=tinyscript
 pytest tests/test_helpers_path.py -k "test_path"
 ```
 
-The test settings (`pythonpath = src`, warning filters) and the coverage settings are in the configuration files at the root of the repository.
+The test settings (`pythonpath = ["src"]`, warning filters) and the coverage settings are in `pyproject.toml`, in the `[tool.pytest.ini_options]`, `[tool.coverage.run]` and `[tool.coverage.report]` tables.
 
 -----
 

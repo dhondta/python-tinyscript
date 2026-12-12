@@ -47,11 +47,12 @@ Help formatted with `__docformat__` set to `html`, `rst` or `textile` | [Pandoc]
 PDF [reports](reporting.md) | Pango, used by [WeasyPrint](https://weasyprint.org/) | `libpango-1.0-0`, `libpangoft2-1.0-0`
 [Notifications](utility.md#displaying-notifications) | a notification backend supported by [`plyer`](https://github.com/kivy/plyer) | e.g. `libnotify-bin`
 [Hotkeys](utility.md#hot-keys) | a graphical session supported by [`pynput`](https://github.com/moses-palmer/pynput) (X11 on Linux) | -
+[Signed sources](cli/tsm.md#signed-sources) of `tsm` | [GnuPG](https://gnupg.org/) (`gpg`) | `gnupg`
 
 For instance, on Debian or Ubuntu:
 
 ```sh
-sudo apt-get update && sudo apt-get install -y libmagic1 pandoc libpango-1.0-0 libpangoft2-1.0-0
+sudo apt-get update && sudo apt-get install -y gnupg libmagic1 pandoc libpango-1.0-0 libpangoft2-1.0-0
 ```
 
 !!! tip "Lazy loading"
@@ -64,9 +65,9 @@ sudo apt-get update && sudo apt-get install -y libmagic1 pandoc libpango-1.0-0 l
 
 ```console
 $ python -c "from tinyscript import *; print(ts.__version__)"
-1.31.3
+1.32.2
 $ tsm --version
-1.31.3
+1.32.2
 ```
 
 The exact version numbers depend on the release you installed.
