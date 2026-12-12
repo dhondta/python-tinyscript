@@ -96,6 +96,37 @@ class TestTsm(TestCase):
         with open(self.cache) as f:
             self.assertIn("nested-a", json.load(f).get(url, {}))
 
+    def test_show(self):
+        import hashlib
+        makedirs(join(self.www, "show-a"), exist_ok=True)
+        makedirs(join(self.www, "show-b"), exist_ok=True)
+        script = SCRIPT % "1.2" + "__author__ = \"John Doe\"\n"
+        self.serve("show-a/show-a.py", script)
+        # the README is not covered by the hashes of the list, so its control characters must not reach the terminal
+        self.serve("show-a/README.md", "## Show A\n\nThis tool \x1b[31mshows\x1b[0m things.\n")
+        doc = "__doc__ = \"\"\"\n*Show B* is described by its docstring.\n\"\"\"\n"
+        self.serve("show-b/show-b.py", SCRIPT % "1.0" + doc)
+        lines = ["show-a/show-a.py#sha256=" + hashlib.sha256(script.encode()).hexdigest(), "show-b/show-b.py",
+                 "show-a/show-a.py#sha256=%s|show-c" % ("0" * 64)]
+        url = self.serve("show.list", "\n".join(lines) + "\n")
+        self.tsm("update", "-s", url)
+        out = self.tsm("show", "show-a", "-s", url)
+        self.assertIn("URL   : " + self.url + "show-a/show-a.py", out)
+        self.assertIn("SHA256: " + hashlib.sha256(script.encode()).hexdigest(), out)
+        self.assertIn("Version: 1.2", out)
+        self.assertIn("Author : John Doe", out)
+        self.assertIn("This tool [31mshows[0m things.", out)
+        self.assertNotIn("\x1b", out)
+        with open(self.cache) as f:
+            self.assertEqual(json.load(f)[url]["show-a"].get('version'), "1.2")
+        # no README.md next to the script: its docstring is shown instead, without an error
+        out = self.tsm("show", "show-b", "-s", url)
+        self.assertIn("*Show B* is described by its docstring.", out)
+        self.assertNotIn("ERROR", out)
+        # a script that does not match its hash is not shown, nor is an unknown script
+        self.assertIn("does not match the SHA256 hash", self.tsm("show", "show-c", "-s", url))
+        self.assertIn("not found", self.tsm("show", "missing", "-s", url))
+
     def test_default_source_key(self):
         code = "import tinyscript.__main__ as m; print(m._get_sources()[m.DEFAULT_SOURCE] == [m.DEFAULT_KEY]); " \
                "print(m.DEFAULT_KEY); print(m.DEFAULT_KEY_FILE)"

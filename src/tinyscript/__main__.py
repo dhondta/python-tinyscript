@@ -23,6 +23,7 @@ __examples__ = [
     "new my-script -t pybots.HTTPBot",
     "remove-source https://example.com/scripts.list",
     "search '.*test.*' --extended",
+    "show wlf",
     "sign-list docs/scripts.list -k 0123456789ABCDEF",
     "update",
     "update -s https://example.com/scripts.list",
@@ -104,24 +105,26 @@ def __version(s):
         return Version("0")
 
 
-def __download(url, raw=False, **kw):
-    """ Download the resource at the given URL ; return its content (bytes if raw, else text) and its metadata. """
+def __download(url, raw=False, quiet=False, **kw):
+    """ Download the resource at the given URL ; return its content (bytes if raw, else text) and its metadata. Errors
+     are logged in debug mode only if quiet. """
+    log = logger.debug if quiet else logger.error
     try:
         with requests.get(url, allow_redirects=True, stream=True, timeout=TIMEOUT, **kw) as resp:
             resp.raise_for_status()
             content = b"".join(chunk for chunk in resp.iter_content(chunk_size=4096))
             return (content, {}) if raw else (content.decode(), _parse_metadata(content.decode()))
     except requests.exceptions.Timeout:
-        logger.error(f"Request for '{url}' timed out")
+        log(f"Request for '{url}' timed out")
     except requests.exceptions.TooManyRedirects:
-        logger.error(f"Too many redirects for '{url}'")
+        log(f"Too many redirects for '{url}'")
     except requests.exceptions.RequestException as e:
         resp = e.response
         # a Response object evaluates to False when its status code is an error, hence the explicit test against None
         if resp is not None:
-            logger.error(f"'{url}' cannot be opened (status code: {resp.status_code} - {resp.reason})")
+            log(f"'{url}' cannot be opened (status code: {resp.status_code} - {resp.reason})")
         else:
-            logger.error(str(e))
+            log(str(e))
     return None, {}
 
 
@@ -273,6 +276,30 @@ def _import_key(key, quiet=False):
     return fprs
 
 
+def _info(meta):
+    """ Format the metadata fields (author, version, copyright, ...) of a script, cached or parsed from its content. """
+    dunders = [d.strip("_") for d in DUNDERS if d.strip("_") in meta.keys()]
+    if len(dunders) == 0:
+        return ""
+    maxl, s = max(map(len, dunders)), "  Info  :\n"
+    for k in dunders:
+        v = meta[k]
+        if k == "author":
+            s += "    - " + ("{: <%d}: {}" % maxl).format(k.capitalize(), v) + ["\n", ""]["email" in dunders]
+        elif k == "email":
+            if "author" in dunders:
+                s += f" ({v})\n"
+        else:
+            func = globals().get(k, lambda s: s)
+            try:
+                v = ast.literal_eval(v)
+            except:
+                pass
+            v = func(*v) if isinstance(v, tuple) else func(v)
+            s += "    - " + ("{: <%d}: {}" % maxl).format(k.capitalize(), v) + "\n"
+    return s
+
+
 def _iter_sources(source=None):
     if CACHE.exists():
         with CACHE.open() as f:
@@ -287,6 +314,16 @@ def _iter_sources(source=None):
                 yield cache, source, scripts
     else:
         logger.warning("No cache available ; please use 'tsm update' to get script links from sources")
+
+
+def _docstring(content):
+    """ Get the __doc__ of a script from its content, without running it. """
+    try:
+        for node in ast.parse(content).body:
+            if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "__doc__" for t in node.targets):
+                return ast.literal_eval(node.value)
+    except (SyntaxError, ValueError):
+        pass
 
 
 def _parse_metadata(content):
@@ -388,6 +425,9 @@ def main():
         search.add_argument("-e", "--extended", action="store_true", help="search among the links too")
         __add_fetch(search)
         __add_src(search)
+    with commands.add_parser("show", help="show the details of a script, with the README.md next to it") as show:
+        __add_name(show, note="will show the first seen occurrence from sources if no source is specified")
+        __add_src(show)
     with commands.add_parser("sign-list", help="set the hashes of a local list of scripts and sign it") as sign:
         sign.add_argument("path", help="local list of scripts")
         sign.add_argument("-k", "--key", help="signing key (default: the default key of gpg)")
@@ -481,28 +521,54 @@ def main():
                         cache[source][name] = {k: v for k, v in data.items() if k in ["link", "sha256"]}
                         cache[source][name].update(meta)
                         _update_cache(cache)
-                    meta = {k: v for k, v in cache[source][name].items() if k != 'link'}
-                    dunders = [d.strip("_") for d in DUNDERS if d.strip("_") in meta.keys()]
-                    if len(dunders) > 0:
-                        print("  Info  :")
-                        maxl, s = max(map(len, dunders)), ""
-                        for i, k in enumerate(dunders):
-                            v = meta[k]
-                            if k == "author":
-                                s += "    - " + ("{: <%d}: {}" % maxl).format(k.strip('_').capitalize(), v) + \
-                                     ["\n", ""]["email" in dunders]
-                            elif k == "email":
-                                if "author" in dunders:
-                                    s += f" ({v})\n"
-                            else:
-                                func = globals().get(k, lambda s: s)
-                                try:
-                                    v = ast.literal_eval(v)
-                                except:
-                                    pass
-                                v = func(*v) if isinstance(v, tuple) else func(v)
-                                s += "    - " + ("{: <%d}: {}" % maxl).format(k.strip('_').capitalize(), v) + "\n"
-                        print(s)
+                    info = _info(cache[source][name])
+                    if info:
+                        print(info)
+    elif args.command == "show":
+        for cache, source, scripts in _iter_sources(args.source):
+            if args.name not in scripts.keys():
+                continue
+            link, sha256 = scripts[args.name]['link'], scripts[args.name].get('sha256')
+            content, _ = __download(link, raw=True)
+            if content is not None:
+                if sha256 and hashlib.sha256(content).hexdigest() != sha256:
+                    logger.error(f"Script '{args.name}' does not match the SHA256 hash of its list (run 'tsm update' "
+                                 "if the list changed)")
+                    sys.exit(1)
+                content = content.decode(errors="replace")
+                cache[source][args.name] = {k: v for k, v in scripts[args.name].items() if k in ["link", "sha256"]}
+                cache[source][args.name].update(_parse_metadata(content))
+                _update_cache(cache)
+            installed = BIN.joinpath(args.name) if BIN else Path(args.name)
+            if installed.is_file():
+                v = _parse_metadata(installed.read_text(errors="replace")).get('version')
+                installed = f"{installed}" + (f" (version: {v})" if v else "")
+            print(f"{args.name}\n  URL   : {link}\n  Source: {source}" + (f"\n  SHA256: {sha256}" if sha256 else "") +
+                  f"\n  Local : {installed if isinstance(installed, str) else 'not installed'}")
+            info = _info(cache[source][args.name])
+            if info:
+                print(info.rstrip("\n"))
+            # the README.md next to the script (e.g. in the same gist or folder) describes it ; unlike the script, it is
+            #  not covered by the hashes and signature of the list, hence its control characters are removed so that it
+            #  cannot send escape sequences to the terminal
+            readme, _ = __download(urljoin(link, "README.md"), quiet=True)
+            if readme is None:
+                logger.debug("No README.md found next to the script ; using its docstring")
+                readme = _docstring(content or "")
+            if readme:
+                readme = re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", "", readme).strip()
+                print()
+                if sys.stdout.isatty():
+                    from rich.console import Console
+                    from rich.markdown import Markdown
+                    Console().print(Markdown(readme))
+                else:
+                    print(readme)
+            break
+        else:
+            logger.error(f"Script '{args.name}' not found" + (f" in source '{args.source}'" if args.source else "") +
+                         " ; use 'tsm update' to refresh the sources")
+            sys.exit(1)
     elif args.command == "sign-list":
         if not _sign_list(args.path, False if args.no_sign else args.key):
             sys.exit(1)

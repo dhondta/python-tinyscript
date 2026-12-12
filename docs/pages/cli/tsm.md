@@ -8,11 +8,11 @@ Tiny Scripts Manager 1.32.2
 [...]
 
 usage: tsm [-h] [--help] [--version] [-v]
-           {add-source,list,install,new,remove-source,search,sign-list,update}
+           {add-source,list,install,new,remove-source,search,show,sign-list,update}
            ...
 
 positional arguments:
-  {add-source,list,install,new,remove-source,search,sign-list,update}
+  {add-source,list,install,new,remove-source,search,show,sign-list,update}
                         command to be executed
     add-source          add a source for installing scripts
     list                list all installable scripts
@@ -20,6 +20,7 @@ positional arguments:
     new                 make a new script
     remove-source       remove a source of scripts
     search              search for available script among the locally cached sources
+    show                show the details of a script, with the README.md next to it
     sign-list           set the hashes of a local list of scripts and sign it
     update              update the list of publicly available scripts
 ```
@@ -34,6 +35,7 @@ Without a command, `tsm` starts a [wizard](../utility.md#starting-a-wizard) that
 `update` | `-s`/`--source URL [URL ...]`
 `list` |
 `search [PATTERN]` | `-e`/`--extended`, `-f`/`--fetch`, `-s`/`--source URL`
+`show NAME` | `-s`/`--source URL`
 `install NAME` | `-f`/`--force`, `-m`/`--mode MODE`, `-s`/`--source URL`
 `sign-list PATH` | `-k`/`--key KEY`, `-n`/`--no-sign`
 
@@ -218,6 +220,33 @@ stegolsb
 
 [...]
 ```
+
+-----
+
+## Showing a script
+
+`show` displays the details of a script before installing it: its URL, source and SHA256 hash, whether (and which version) it is installed, the metadata of the script, then its description, from the `README.md` next to it (e.g. in the same Gist, or in the same folder of a repository: the URL of the script with its file name replaced by `README.md`). In a terminal, the README is rendered; otherwise, it is printed as is. Without a README, the docstring (`__doc__`) of the script is shown instead. As with `install`, the first source of `sources.conf` that has the script wins, unless `-s`/`--source` is given.
+
+```console
+$ tsm show wlf
+wlf
+  URL   : https://gist.githubusercontent.com/dhondta/82a7919f8aafc1393c37c2d0f06b77e8/raw/word-list-filter.py
+  Source: https://raw.githubusercontent.com/dhondta/python-tinyscript/scripts-list/docs/scripts.list
+  SHA256: c0b8a163880eb8d5f8f967489394191e0f41fbc77cba0413dbe8bda2dcd53e90
+  Local : not installed
+  Info  :
+    - Author   : Alexandre D'Hondt
+    - Version  : 1.3
+    - Copyright: © 2026 A. D'Hondt
+    - License  : GNU Affero General Public License v3.0
+
+## WLF
+
+This [Tinyscript](https://github.com/dhondta/python-tinyscript)-based tool allows to filter a wordlist from STDIN to STDOUT or an output file. This is particularly interesting for dictionary attacks.
+[...]
+```
+
+The script is downloaded to read its metadata (which is also cached, as with `search --fetch`), and `show` fails if it does not match the SHA256 hash of its list. The README is not covered by the hashes and the signature of the list: it is only displayed, with its control characters removed so that it cannot send escape sequences to the terminal.
 
 -----
 
