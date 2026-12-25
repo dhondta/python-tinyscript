@@ -41,6 +41,25 @@ Without a command, `tsm` starts a [wizard](../utility.md#starting-a-wizard) that
 
 -----
 
+## Shell completion
+
+`tsm` completes its commands and options, the names of the cached scripts (`install`, `search` and `show`) and the URLs of the sources (`remove-source` and `-s`/`--source`). In Bash, enable it by adding this line to `~/.bashrc` (`register-python-argcomplete` is installed with Tinyscript, through [`argcomplete`](https://github.com/kislyuk/argcomplete)):
+
+```bash
+eval "$(register-python-argcomplete tsm)"
+```
+
+Then, in a new shell:
+
+```console
+$ tsm show stego[TAB][TAB]
+stegobpcs     stegoemd      stegohs       stegolsb      stegolsbmr    stegopalette  stegopit      stegoppm      stegopvd      stegosudoku
+```
+
+The names come from the local cache, hence run `tsm update` first. With `-s`/`--source` before the name, only the scripts of this source are proposed.
+
+-----
+
 ## Files
 
 `tsm` keeps its state in Tinyscript's configuration folder (`~/.config/tinyscript/` on Linux):

@@ -340,3 +340,9 @@ In Bash:
 ```console
 $ eval "$(register-python-argcomplete test.py)"
 ```
+
+Besides `choices`, the values to be proposed can be computed with the `completer` keyword-argument of `add_argument`, a function that takes keyword-arguments (e.g. `prefix`, `parsed_args`) and returns a list of strings:
+
+```python
+parser.add_argument("name", completer=lambda **kwargs: ["alice", "bob"])
+```

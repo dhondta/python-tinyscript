@@ -49,13 +49,14 @@ class TestTsm(TestCase):
             f.write(content)
         return self.url + name
 
-    def tsm(self, *args, code=None, gnupghome=None):
+    def tsm(self, *args, code=None, gnupghome=None, **environ):
         env = dict(os.environ, HOME=self.home, PATH=join(self.home, ".bin") + os.pathsep + os.environ['PATH'])
         env.pop('GNUPGHOME', None)
         if gnupghome:
             env['GNUPGHOME'] = gnupghome
         env.pop('PYTHONPATH', None)
         env['PYTHONPATH'] = join(dirname(dirname(__file__)), "src")
+        env.update(environ)
         code = code or "from tinyscript.__main__ import main; main()"
         p = subprocess.run([sys.executable, "-W", "ignore", "-c", code] + list(args), env=env, capture_output=True,
                            text=True, timeout=60)
@@ -126,6 +127,24 @@ class TestTsm(TestCase):
         # a script that does not match its hash is not shown, nor is an unknown script
         self.assertIn("does not match the SHA256 hash", self.tsm("show", "show-c", "-s", url))
         self.assertIn("not found", self.tsm("show", "missing", "-s", url))
+
+    def test_completion(self):
+        def complete(line):
+            out = join(self.tmp.name, "completions")
+            self.tsm(_ARGCOMPLETE="1", _ARGCOMPLETE_IFS="\n", _ARGCOMPLETE_STDOUT_FILENAME=out, COMP_LINE=line,
+                     COMP_POINT=str(len(line)))
+            with open(out) as f:
+                return [c.strip() for c in f.read().split("\n")]
+        url1 = self.serve("compl1.list", "compl-a.py\ncompl-b.py\nother.py\n")
+        url2 = self.serve("compl2.list", "compl-b.py\ncompl-c.py\n")
+        self.tsm("update", "-s", url1, url2)
+        for command in ["install", "search", "show"]:
+            self.assertEqual(complete("tsm %s compl" % command), ["compl-a", "compl-b", "compl-c"])
+        self.assertEqual(complete("tsm show -s %s compl" % url2), ["compl-b", "compl-c"])
+        self.assertEqual(complete("tsm sh"), ["show"])
+        self.tsm("add-source", url1)
+        self.assertTrue(any(c.endswith("compl1.list") for c in complete("tsm remove-source http")))
+        self.tsm("remove-source", url1)
 
     def test_default_source_key(self):
         code = "import tinyscript.__main__ as m; print(m._get_sources()[m.DEFAULT_SOURCE] == [m.DEFAULT_KEY]); " \

@@ -1,3 +1,4 @@
+# PYTHON_ARGCOMPLETE_OK
 import hashlib
 import requests
 import shutil
@@ -89,11 +90,23 @@ def _migrate():
 _migrate()
 
 
+def _complete_script(parsed_args=None, **kwargs):
+    """ Shell completion: names of the cached scripts (of the source given with -s/--source, if any). """
+    source = getattr(parsed_args, "source", None)
+    return sorted({name for _, _, scripts in _iter_sources(source) for name in scripts.keys()})
+
+
+def _complete_source(**kwargs):
+    """ Shell completion: URLs of the sources from sources.conf. """
+    return list(_get_sources().keys())
+
+
 __add_fetch = lambda p, **kw: p.add_argument("-f", "--fetch", action="store_true", help="fetch the target URL", **kw)
 __add_name = lambda p, **kw: p.add_argument("name", type=ts.str_matches(r"^[a-z][0-9a-z]*([-_]?[0-9a-z]+)*$", re.I),
                                             help="name of the script (without the .py extension)", **kw)
-__add_src = lambda p, **kw: p.add_argument("-s", "--source", type=url, help="specific source for searching", **kw)
-__add_url = lambda p, **kx: p.add_argument("url", type=url, help="URL of a list of scripts")
+__add_src = lambda p, **kw: p.add_argument("-s", "--source", type=url, help="specific source for searching",
+                                           completer=_complete_source, **kw)
+__add_url = lambda p, **kw: p.add_argument("url", type=url, help="URL of a list of scripts", **kw)
 
 
 def __version(s):
@@ -411,7 +424,8 @@ def main():
     with commands.add_parser("list", help="list all installable scripts") as slist:
         pass
     with commands.add_parser("install", help="install a script from a source") as install:
-        __add_name(install, note="will install the first seen occurrence from sources if no source is specified")
+        __add_name(install, completer=_complete_script,
+                   note="will install the first seen occurrence from sources if no source is specified")
         install.add_argument("-f", "--force", action="store_true", help="overwrite the script if it exists")
         install.add_argument("-m", "--mode", type=file_mode, default="750", help="custom file mode")
         __add_src(install)
@@ -419,22 +433,25 @@ def main():
         __add_name(new)
         new.add_argument("-t", "--target", choices=TARGETS.keys(), help="target to be created")
     with commands.add_parser("remove-source", help="remove a source of scripts") as remsrc:
-        __add_url(remsrc)
+        __add_url(remsrc, completer=_complete_source)
     with commands.add_parser("search", help="search for available script among the locally cached sources") as search:
-        search.add_argument("pattern", nargs="?", default=".*", help="pattern of script name")
+        search.add_argument("pattern", nargs="?", default=".*", help="pattern of script name",
+                            completer=_complete_script)
         search.add_argument("-e", "--extended", action="store_true", help="search among the links too")
         __add_fetch(search)
         __add_src(search)
     with commands.add_parser("show", help="show the details of a script, with the README.md next to it") as show:
-        __add_name(show, note="will show the first seen occurrence from sources if no source is specified")
+        __add_name(show, completer=_complete_script,
+                   note="will show the first seen occurrence from sources if no source is specified")
         __add_src(show)
     with commands.add_parser("sign-list", help="set the hashes of a local list of scripts and sign it") as sign:
         sign.add_argument("path", help="local list of scripts")
         sign.add_argument("-k", "--key", help="signing key (default: the default key of gpg)")
         sign.add_argument("-n", "--no-sign", action="store_true", help="only set the hashes")
     with commands.add_parser("update", help="update the list of publicly available scripts") as update:
-        update.add_argument("-s", "--source", nargs="*", type=url, help="set a source URL for a list of scripts")
-    initialize(add_version=True, noargs_action="wizard")
+        update.add_argument("-s", "--source", nargs="*", type=url, help="set a source URL for a list of scripts",
+                            completer=_complete_source)
+    initialize(add_version=True, noargs_action="wizard", autocomplete=True)
     if args.command =="add-source":
         s, sources = args.url, _get_sources()
         if s in sources:

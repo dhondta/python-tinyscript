@@ -207,6 +207,7 @@ class _NewActionsContainer(_ActionsContainer):
         new_kw = {k: v for k, v in kwargs.items()}
         # collect Tinyscript-added keyword-arguments
         cancel = new_kw.pop('cancel', False)
+        completer = new_kw.pop('completer', None)
         orig = new_kw.pop('orig', None)
         note = new_kw.pop('note', None)
         last = new_kw.pop('last', False)
@@ -221,6 +222,8 @@ class _NewActionsContainer(_ActionsContainer):
             action.orig = orig
             action.prefix = prefix
             action.suffix = suffix
+            if completer is not None:
+                action.completer = completer  # used by argcomplete
             return action
         except ArgumentError:
             # drop the argument if conflict and cancel set to True
