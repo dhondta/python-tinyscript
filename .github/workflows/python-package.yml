@@ -8,6 +8,8 @@ on:
     branches: [ "**" ]
   pull_request:
     branches: [ "main" ]
+  # manual run, e.g. when a push did not trigger the workflow ; from main, it also releases a new version
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,7 +17,7 @@ permissions:
 jobs:
   prepare:
     # the pull requests from this repository are already tested by the push to their branch
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     outputs:
       package: ${{ steps.pkg.outputs.package }}
@@ -116,7 +118,7 @@ jobs:
         python -m pytest -rs
   coverage:
     # only publish the badge for commits on main (not for pull requests)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     permissions:
       contents: write
@@ -154,7 +156,7 @@ jobs:
         git push origin coverage-badge --force
   deploy:
     # only release from main, never from pull requests
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     environment:
       name: pypi
       url: ${{ needs.prepare.outputs.pypi_url }}

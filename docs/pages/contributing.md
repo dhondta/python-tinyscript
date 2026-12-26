@@ -75,12 +75,12 @@ When adding a feature or a helper, please document it on the relevant page (and 
 
 ## Continuous integration
 
-The GitHub Actions workflow `.github/workflows/python-package.yml` runs on every push, whatever the branch, and on pull requests to `main` from forks:
+The GitHub Actions workflow `.github/workflows/python-package.yml` runs on every push, whatever the branch, on pull requests to `main` from forks, and on demand (*Run workflow* on the Actions page):
 
 - **build**: installs the package and runs the tests on Ubuntu, for each supported Python version (3.10 to 3.13), with coverage on `main`;
 - **other-platforms**: runs the tests on macOS and Windows, with Python 3.10 and 3.13; a failure on Windows does not block the release;
-- **coverage**: on pushes to `main`, makes the coverage badge from the Python 3.13 test run and pushes it, alone, to the `coverage-badge` branch (the workflow never commits to `main`);
-- **deploy**: on pushes to `main`, builds the package and publishes it to [PyPI](https://pypi.org/project/tinyscript/) when the version in `src/tinyscript/VERSION.txt` is not on PyPI yet.
+- **coverage**: on pushes to `main` and manual runs from it, makes the coverage badge from the Python 3.13 test run and pushes it, alone, to the `coverage-badge` branch (the workflow never commits to `main`);
+- **deploy**: on pushes to `main` and manual runs from it, builds the package and publishes it to [PyPI](https://pypi.org/project/tinyscript/) when the version in `src/tinyscript/VERSION.txt` is not on PyPI yet.
 
 The workflow `.github/workflows/security.yml` audits the dependencies (see [Security](#security)).
 
