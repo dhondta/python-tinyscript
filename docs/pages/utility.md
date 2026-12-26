@@ -162,6 +162,8 @@ This can be enabled in two ways:
 
 This adds the `-n`/`--notify` option. When it is used, every log message at or above `NOTIFICATION_LEVEL` is also displayed as a desktop notification, titled with the tool's name (`__banner__` or `__script__`).
 
+The icons are PNG files. On Windows, they are converted to the ICO format, the only one supported there, and the texts that are too long are shortened (63 characters for the title and 255 for the message).
+
 The `notify` function, a wrapper around [`plyer`](https://github.com/kivy/plyer)'s `notification.notify`, is also put in the global scope. Calling it directly works regardless of the `-n`/`--notify` option.
 
 -----
@@ -321,7 +323,7 @@ The report classes (`Report`, `Title`, `Table`, ...) are put in the global scope
 
 This adds the following options:
 
-- `--output`: the report format, among `csv`, `html`, `json`, `md`, `pdf`, `rst`, `xml` and `yaml` (defaults to `pdf`; see [output formats](reporting.md#output-formats));
+- `--output`: the report format, among `csv`, `html`, `json`, `md`, `pdf`, `rst`, `xml` and `yaml` (defaults to `pdf`, or to `html` if [WeasyPrint or Pango](installation.md#system-dependencies) is not available; see [output formats](reporting.md#output-formats));
 - `--title`: the report title;
 - `--css`: a custom stylesheet;
 - `--theme`: the stylesheet theme (overridden by `--css`);

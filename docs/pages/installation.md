@@ -2,7 +2,7 @@
 
 ## Requirements
 
-Tinyscript requires Python 3.10 or later (`requires-python = ">=3.10,<4"`). Its continuous integration tests it on Python 3.10 to 3.13 on Ubuntu.
+Tinyscript requires Python 3.10 or later (`requires-python = ">=3.10,<4"`). Its continuous integration tests it on Python 3.10 to 3.13 on Ubuntu, and on Python 3.10 and 3.13 on macOS and Windows.
 
 It works on Linux, macOS and Windows. A few features are platform-specific (e.g. `--syslog` is only added on Linux).
 
@@ -48,12 +48,25 @@ PDF [reports](reporting.md) | Pango, used by [WeasyPrint](https://weasyprint.org
 [Notifications](utility.md#displaying-notifications) | a notification backend supported by [`plyer`](https://github.com/kivy/plyer) | e.g. `libnotify-bin`
 [Hotkeys](utility.md#hot-keys) | a graphical session supported by [`pynput`](https://github.com/moses-palmer/pynput) (X11 on Linux) | -
 [Signed sources](cli/tsm.md#signed-sources) of `tsm` | [GnuPG](https://gnupg.org/) (`gpg`) | `gnupg`
+[`code.patch`, `code.unpatch` and `code.Patch`](enhancements.md#code) | the `patch` command | `patch`
 
 For instance, on Debian or Ubuntu:
 
 ```sh
-sudo apt-get update && sudo apt-get install -y gnupg libmagic1 pandoc libpango-1.0-0 libpangoft2-1.0-0
+sudo apt-get update && sudo apt-get install -y gnupg libmagic1 pandoc patch libpango-1.0-0 libpangoft2-1.0-0
 ```
+
+On macOS, with [Homebrew](https://brew.sh/):
+
+```sh
+brew install gnupg libmagic pandoc pango
+```
+
+!!! note "Pango on macOS"
+
+    If WeasyPrint does not find Pango, set `DYLD_FALLBACK_LIBRARY_PATH` to the libraries of Homebrew before running the tool (e.g. `export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`).
+
+On Windows, `gpg` and `patch` are provided with [Git for Windows](https://gitforwindows.org/) (in `usr\bin`, which must be in the `PATH`).
 
 !!! tip "Lazy loading"
 
@@ -71,6 +84,24 @@ $ tsm --version
 ```
 
 The exact version numbers depend on the release you installed.
+
+-----
+
+## Upgrading from 1.x
+
+Tinyscript 2.0.0 keeps the same helpers, preimported modules and `initialize(...)` parameters as 1.32.4. However, it does not install the following packages anymore, as it now includes the few features it used from them:
+
+`coloredlogs`, `dicttoxml`, `json2html`, `netifaces`, `patchy`, `pypandoc`, `python-magic`, `setuptools`, `terminaltables`, `toml`
+
+A tool that imports one of them **by itself** (e.g. `import toml`) must now have it installed, or use the related helper instead:
+
+**Package** | **Replacement**
+--- | ---
+`dicttoxml` | `ts.dict2xml`
+`json2html` | `ts.dict2html`
+`python-magic` | `ts.magic`
+`terminaltables` | `ts.BorderlessTable` (for tables without borders)
+`toml` | `ts.dict2toml` for writing, `ts.toml_config` for reading a file
 
 -----
 
