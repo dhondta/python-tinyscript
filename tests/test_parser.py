@@ -127,7 +127,7 @@ class TestParser(TestCase):
         self.assertFalse(args.relative)
         self.assertTrue(args.stats)
         self.assertFalse(args.step)
-        self.assertFalse(args.syslog)
+        self.assertFalse(args.syslog if LINUX else hasattr(args, "syslog"))  # only added on Linux
         self.assertFalse(args.timings)
         self.assertEqual(args.verbose, 0)
         self.assertIs(args.logfile, None)

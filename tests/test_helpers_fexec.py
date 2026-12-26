@@ -7,7 +7,7 @@ from tinyscript.helpers.constants import WINDOWS
 from tinyscript.helpers.fexec import *
 from tinyscript.helpers.path import Path, TempPath
 
-from utils import sys, TestCase
+from utils import mock_patch, sys, TestCase
 
 
 logger = logging.getLogger("test-exec-log")
@@ -51,6 +51,9 @@ class TestHelpersFexec(TestCase):
             self.assertIsNotNone(execute("id"))
             self.assertIsNotNone(execute("sleep 10", timeout=1))
             self.assertIsNotNone(execute("sleep 10", shell=True, timeout=1))
+            # macOS raises this error when the process of the group has already exited
+            with mock_patch("os.killpg", side_effect=PermissionError):
+                self.assertIsNotNone(execute("sleep 10", shell=True, timeout=1))
             self.assertRaises(Exception, execute, "sleep 10", timeout=1, reraise=True)
             self.assertIsNotNone(execute(Path(shutil.which("id"))))
             self.assertIsNotNone(execute_and_log("id"))

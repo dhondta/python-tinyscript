@@ -11,7 +11,7 @@ NOTIFICATION_TIMEOUT = 1
 NOTIFICATION_LEVEL   = 10  # logging.DEBUG
 
 
-class TestNotify(TestCase):    
+class TestNotify(TestCase):
     @classmethod
     def setUpClass(cls):
         # collect ProxyArgumentParser object reference from the scope of tinyscript to reuse it afterwards (as it will
@@ -45,4 +45,30 @@ class TestNotify(TestCase):
         g['NOTIFICATION_LEVEL']   = 10
         g['NOTIFICATION_ICONS_PATH'] = "/path/does/not/exist"
         self.assertRaises(ValueError, set_notify_items, g)
-
+    
+    def test_linux_notifications_with_notify_send(self):
+        from plyer.platforms.linux.notification import NotifySendNotification
+        from types import SimpleNamespace
+        module, plyer = sys.modules['tinyscript.helpers.notify'], SimpleNamespace(notification=NotifySendNotification())
+        with mock_patch.object(module, "WINDOWS", False), mock_patch.object(module, "LINUX", True), \
+             mock_patch.object(module, "plyer", plyer), mock_patch("subprocess.call") as call:
+            module.notify("title", "message", "app", "/path/to/icon.png", 3)
+        command = call.call_args[0][0]
+        self.assertEqual(command[:3], ["notify-send", "title", "message"])
+        for option, value in [("-i", "/path/to/icon.png"), ("-a", "app"), ("-t", "3000")]:
+            self.assertEqual(command[command.index(option) + 1], value)
+    
+    def test_windows_notifications(self):
+        from types import SimpleNamespace
+        module, calls = sys.modules['tinyscript.helpers.notify'], []
+        png = join(dirname(sys.modules['tinyscript.features.notify'].__file__), "warning.png")
+        plyer = SimpleNamespace(notification=SimpleNamespace(notify=lambda *a: calls.append(a)))
+        with mock_patch.object(module, "WINDOWS", True), mock_patch.object(module, "LINUX", False), \
+             mock_patch.object(module, "plyer", plyer):
+            for icon in [png, png, "does_not_exist", ""]:
+                module.notify("t" * 100, "m" * 300, "a" * 200, icon)
+        self.assertEqual([len(s) for s in calls[0][:3]], [63, 255, 127])
+        icons = [c[3] for c in calls]
+        self.assertEqual(icons, [icons[0], icons[0], "", ""])
+        with open(icons[0], 'rb') as f:
+            self.assertEqual(f.read(8), b"\0\0\1\0\1\0\x20\x20")  # ICO format, with one image of 32x32 pixels

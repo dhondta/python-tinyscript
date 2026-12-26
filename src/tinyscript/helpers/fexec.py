@@ -53,9 +53,12 @@ def execute(cmd, **kwargs):
     except TimeoutExpired:
         if sh and WINDOWS:  # there are no process groups like on Unix, hence kill the process tree of the shell
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True)
+        elif sh:
+            try:
+                os.killpg(p.pid, signal.SIGTERM)  # the shell leads its own process group (see setsid)
+            except (PermissionError, ProcessLookupError):  # already exited (macOS raises the first one)
+                pass
         p.terminate()
-        if sh and not WINDOWS:
-            os.killpg(os.getpgid(p.pid), signal.SIGTERM)
         out, err = p.communicate()
         if rr:
             raise TimeoutExpired(__set_cmd(cmd, shell=True), to)

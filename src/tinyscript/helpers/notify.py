@@ -1,6 +1,9 @@
 """Utility function for sending notifications (either local or by email).
 
 """
+from functools import lru_cache
+
+from .constants import LINUX, WINDOWS
 from .data.types import is_domain, is_email, is_file, is_port
 from ..preimports import os
 
@@ -28,6 +31,27 @@ SERVERS = {
 }
 
 
+@lru_cache(maxsize=None)
+def _windows_icon(path):
+    """ Get the path of an icon in the ICO format, the only one that Windows supports for notifications ; an empty path
+         gives the default icon. """
+    if not is_file(path) or path.lower().endswith(".ico"):
+        return path if is_file(path) else ""
+    global _icons
+    try:
+        from PIL import Image
+        from tempfile import TemporaryDirectory
+        if _icons is None:
+            _icons = TemporaryDirectory(prefix="tinyscript-icons")  # removed at exit
+        icon = os.path.join(_icons.name, f"{len(os.listdir(_icons.name))}.ico")
+        with Image.open(path) as image:
+            image.convert("RGBA").save(icon, format="ICO", sizes=[(32, 32)], bitmap_format="bmp")
+        return icon
+    except (ImportError, OSError):
+        return ""
+_icons = None
+
+
 def notify(title="", message="", app="", icon="", timeout=5, ticker=""):
     """ Shortcut to plyer.notification.notify, not considering the 'toast' option, and fail-safe.
     
@@ -38,8 +62,17 @@ def notify(title="", message="", app="", icon="", timeout=5, ticker=""):
     :param timeout: time to display the message for
     :param ticker:  text to display on status bar as the notification arrives
     """
+    if WINDOWS:
+        # the sizes of the texts are limited (including a terminating null character)
+        title, message, app, icon = str(title)[:63], str(message)[:255], str(app)[:127], _windows_icon(str(icon))
     try:
-        plyer.notification.notify(title, message, app, icon, timeout, ticker)
+        if LINUX:
+            # when plyer uses notify-send (that is, without the dbus package), it ignores the icon and the timeout as it
+            #  expects other names than those set by its own notify method ; hence, give them with both names
+            plyer.notification._notify(title=title, message=message, app_name=app, app_icon=icon, icon=icon,
+                                       timeout=timeout, expire_time=str(int(timeout * 1000)), ticker=ticker)
+        else:
+            plyer.notification.notify(title, message, app, icon, timeout, ticker)
     except NotImplementedError:
         pass
 

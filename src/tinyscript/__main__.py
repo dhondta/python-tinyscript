@@ -280,8 +280,15 @@ def _import_key(key, quiet=False):
         if fields[0] == "fpr" and prev == "pub":
             fprs.append(fields[9].upper())
         prev = fields[0]
-    if len(fprs) == 0 or _gpg("--import", data=data).returncode != 0:
+    if len(fprs) == 0:
         logger.error(f"No valid OpenPGP key in '{key}'")
+        return []
+    # do not rely on the exit code: gpg also fails when it cannot start its agent once the keys are imported (e.g. when
+    #  the path of the keyring is too long for a socket)
+    p = _gpg("--import", data=data)
+    status = [l.split() for l in p.stdout.decode(errors="replace").splitlines()]
+    if not set(fprs) <= {s[3].upper() for s in status if s[:2] == ["[GNUPG:]", "IMPORT_OK"] and len(s) > 3}:
+        logger.error(f"Importing the OpenPGP key in '{key}' failed ({p.stderr.decode(errors='replace').strip()})")
         return []
     for fpr in fprs:
         if not quiet:
