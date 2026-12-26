@@ -65,9 +65,9 @@ sudo apt-get update && sudo apt-get install -y gnupg libmagic1 pandoc libpango-1
 
 ```console
 $ python -c "from tinyscript import *; print(ts.__version__)"
-1.32.2
+2.0.0
 $ tsm --version
-1.32.2
+2.0.0
 ```
 
 The exact version numbers depend on the release you installed.
