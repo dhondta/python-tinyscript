@@ -100,6 +100,7 @@ It also provides some other utility functions, decorators, context managers and 
 `ts.silent` | decorator for silencing `stdout` and `stderr` of a function
 `ts.slugify` | slugify a string (handles unicode ; relying on [`slugify`](https://github.com/un33k/python-slugify))
 `ts.stdin_flush` | multi-platform function flushing the pending input of STDIN
+`ts.KeyListener` | context manager calling a function for each key pressed in the terminal, e.g. `a`, `enter`, `up`, `f1` or `ctrl+e`
 `ts.stdin_pipe` | iterator of STDIN lines
 `ts.strings` | generator for yielding strings with a minimal length and characters in a given charset from a string buffer
 `ts.strings_from_file` | same as `ts.strings` but yielding strings from a file
@@ -367,14 +368,15 @@ Tinyscript provides some type checking functions, for common data:
 `ts.is_executable` | whether the given path has the execution flag
 `ts.is_file` | dummy shortcut to `os.path.isfile`
 `ts.is_filemode` | simple file mode check (for Linux permissions)
-`ts.is_filetype` | regex-based check for file's type (relying on [`python-magic`](https://pypi.org/project/python-magic/))
+`ts.is_filetype` | regex-based check for file's type (relying on `libmagic`)
 `ts.is_float` / `ts.is_pos_float` / `ts.is_neg_float` | float (positive / negative)
 `ts.is_hex` | hexadecimal string (case insensitive)
 `ts.is_in_path` | whether the target path is in the PATH environment variable
 `ts.is_int` / `ts.is_int_range` / `ts.is_pos_int` / `ts.is_neg_int` / `ts.is_prime` | integer (within range / positive / negative / prime)
 `ts.is_list` | list, tuple, set
 `ts.is_long_opt` | for an argument with the "`--option`" format
-`ts.is_mimetype` | regex-based check for file's MIME type (relying on [`python-magic`](https://pypi.org/project/python-magic/))
+`ts.is_mimetype` | regex-based check for file's MIME type (relying on `libmagic`)
+`ts.magic` | not a check but the underlying function: gets the type of a file, or its MIME type with `mime=True`
 `ts.is_percentage` | number between 0. and 1.
 `ts.is_str` | str, bytes, unicode
 `ts.is_short_opt` | for an argument with the "`-o`" format
@@ -674,7 +676,7 @@ The currently supported functions are:
     'é'
     ```
 
-- Dictionary <=> HTML/XML: `ts.dict2html` / `ts.json2html`, `ts.dict2xml` / `ts.json2xml` and `ts.xml2dict` / `ts.xml2json` (relying on [`xmltodict`](https://pypi.org/project/xmltodict/))
+- Dictionary <=> HTML/TOML/XML: `ts.dict2html` / `ts.json2html`, `ts.dict2toml` / `ts.json2toml`, `ts.dict2xml` / `ts.json2xml` and `ts.xml2dict` / `ts.xml2json` (relying on [`xmltodict`](https://pypi.org/project/xmltodict/))
 
     ```pycon
     >>> ts.dict2xml({'a': 1})

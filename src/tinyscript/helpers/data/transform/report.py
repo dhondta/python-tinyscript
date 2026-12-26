@@ -2,6 +2,8 @@
 
 """
 from collections.abc import Iterable
+from datetime import date, datetime, time
+from decimal import Decimal
 from functools import lru_cache
 from html import escape as html_escape
 from json import loads
@@ -13,7 +15,8 @@ from ....preimports import inspect, re
 lazy_load_module("xmltodict")
 
 
-__all__ = __features__ = ["dict2html", "dict2xml", "json2html", "json2xml", "report2objects", "xml2dict", "xml2json"]
+__all__ = __features__ = ["dict2html", "dict2toml", "dict2xml", "json2html", "json2toml", "json2xml", "report2objects",
+                          "xml2dict", "xml2json"]
 
 
 def dict2html(json="", table_attributes='border="1"', clubbing=True, encode=False, escape=True):
@@ -55,6 +58,89 @@ def dict2html(json="", table_attributes='border="1"', clubbing=True, encode=Fals
     html = _convert(json or {})
     return html.encode("ascii", "xmlcharrefreplace") if encode else html
 json2html = dict2html
+
+
+# adapted from the encoder of toml (https://github.com/uiri/toml), MIT License ; see NOTICE
+def dict2toml(obj):
+    """ Convert a dictionary to TOML. As TOML has no null value, the keys whose value is None are left out.
+    
+    :param obj: dictionary to be converted
+    """
+    def _check(node, parents=()):
+        if isinstance(node, (dict, list, tuple)):
+            if id(node) in parents:
+                raise ValueError("Circular reference detected")
+            for n in (node.values() if isinstance(node, dict) else node):
+                _check(n, parents + (id(node), ))
+    
+    def _string(value):
+        # repr escapes the same characters as TOML, except double quotes and its "\\x.." notation
+        return '"' + "".join('\\"' if c == '"' else re.sub(r"^\\x", r"\\u00", repr(c)[1:-1]) for c in value) + '"'
+    
+    _key = lambda k: k if re.match(r"^[A-Za-z0-9_-]+\Z", k) else _string(k)
+    
+    def _value(value):
+        if isinstance(value, str):
+            return _string(value)
+        if isinstance(value, bool):
+            return str(value).lower()
+        if isinstance(value, int):
+            return str(int(value))
+        if isinstance(value, (float, Decimal)):
+            return format(value).replace("e+0", "e+").replace("e-0", "e-")
+        if isinstance(value, datetime):
+            return value.isoformat().replace("+00:00", "Z")
+        if isinstance(value, time):
+            return value.replace(tzinfo=None).isoformat()  # TOML only has local times
+        if isinstance(value, date):
+            return value.isoformat()
+        if isinstance(value, dict):
+            items = ", ".join(f"{_key(str(k))} = {_value(v)}" for k, v in value.items() if v is not None)
+            return f"{{ {items} }}" if items else "{}"
+        if hasattr(value, "__iter__"):
+            return "[" + "".join(f" {_value(v)}," for v in value) + "]"
+        return _string(repr(value))
+    
+    def _table(table, name=""):
+        """ Get the text of the values and arrays of tables, then the sub-tables that remain to be converted. """
+        values, arrays, tables = "", "", {}
+        for k, v in table.items():
+            key = _key(str(k))
+            path = f"{name}.{key}" if name else key
+            if isinstance(v, dict):
+                tables[path] = v
+            elif isinstance(v, list) and v and all(isinstance(i, dict) for i in v):
+                for item in v:
+                    text, subtables = _table(item, path)
+                    end = "\n"
+                    if text.startswith("["):
+                        text, end = "", end + text
+                    while subtables:
+                        following = {}
+                        for p, t in subtables.items():
+                            subtext, others = _table(t, p)
+                            if subtext or not others:
+                                end += f"[{p}]\n{subtext}"
+                            following.update(others)
+                        subtables = following
+                    arrays += f"[[{path}]]\n{text}{end}"
+            elif v is not None:
+                values += f"{key} = {_value(v)}\n"
+        return values + arrays, tables
+    
+    _check(obj)
+    toml, tables = _table(obj)
+    while tables:
+        following = {}
+        for path, table in tables.items():
+            text, subtables = _table(table, path)
+            if text or not subtables:
+                toml += "\n" if toml and not toml.endswith("\n\n") else ""
+                toml += f"[{path}]\n{text}"
+            following.update(subtables)
+        tables = following
+    return toml
+json2toml = dict2toml
 
 
 @lru_cache(maxsize=1024)

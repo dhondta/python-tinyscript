@@ -42,7 +42,7 @@ Most features only need Python packages, which Pip installs automatically. A few
 
 **Feature** | **Needs** | **Debian/Ubuntu package**
 --- | --- | ---
-File type checks (`ts.is_filetype`, `ts.file_type`, `ts.file_mimetype`, ...) | `libmagic`, used by [`python-magic`](https://pypi.org/project/python-magic/) | `libmagic1`
+File type checks (`ts.is_filetype`, `ts.file_type`, `ts.file_mimetype`, ...) | `libmagic` | `libmagic1`
 Help formatted with `__docformat__` set to `html`, `rst` or `textile` | [Pandoc](https://pandoc.org/) (`pandoc` in the `PATH`) | `pandoc`
 PDF [reports](reporting.md) | Pango, used by [WeasyPrint](https://weasyprint.org/) | `libpango-1.0-0`, `libpangoft2-1.0-0`
 [Notifications](utility.md#displaying-notifications) | a notification backend supported by [`plyer`](https://github.com/kivy/plyer) | e.g. `libnotify-bin`
@@ -57,7 +57,7 @@ sudo apt-get update && sudo apt-get install -y gnupg libmagic1 pandoc libpango-1
 
 !!! tip "Lazy loading"
 
-    Heavy dependencies are loaded lazily: WeasyPrint is only imported when `report_func` is used, and `asciistuff` only when a banner is displayed. A script that does not use these features does not need their system libraries.
+    Heavy dependencies are loaded lazily: WeasyPrint is only imported when `report_func` is used with the PDF output, and `asciistuff` only when a banner is displayed. A script that does not use these features does not need their system libraries.
 
 -----
 

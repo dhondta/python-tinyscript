@@ -1,13 +1,11 @@
 """Module for defining logging-related constants and objects.
 
 """
-import coloredlogs
-
-from ..preimports import logging
+from ..preimports import cologs, logging
 
 
 __features__ = ["LOG_FORMAT", "DATE_FORMAT", "TIME_MILLISECONDS", "logger"]
-__all__      = ["coloredlogs", "configure_logger"] + __features__
+__all__      = ["cologs", "configure_logger"] + __features__
 
 
 DATE_FORMAT       = '%H:%M:%S'
@@ -33,9 +31,9 @@ logging.addLogLevel("failure", "red", 104)
 logger = logging.getLogger("main")
 logger.setLevel(1)
 logger.addHandler(logging.InterceptionHandler())
-coloredlogs.DEFAULT_LOG_FORMAT = LOG_FORMAT
-coloredlogs.DEFAULT_DATE_FORMAT = DATE_FORMAT
-coloredlogs.install(logger=logger)
+cologs.DEFAULT_LOG_FORMAT = LOG_FORMAT
+cologs.DEFAULT_DATE_FORMAT = DATE_FORMAT
+cologs.install(logger=logger)
 
 
 def configure_logger(glob, multi_level, relative=False, logfile=None, syslog=False):
@@ -67,8 +65,8 @@ def configure_logger(glob, multi_level, relative=False, logfile=None, syslog=Fal
         lastrec.addHandler(h)
     h.setFormatter(logging.Formatter(*kw.values()))
     lastrec.setLevel(1)
-    coloredlogs.install(1, logger=lastrec, **kw)
-    logging.configLogger(logger, dl, syslog=syslog, stream=logfile, relative=relative,
+    cologs.install(1, logger=lastrec, **kw)
+    logging.configLogger(logger, dl, syslog=syslog, logfile=logfile, relative=relative,
                          milliseconds=glob.get('TIME_MILLISECONDS', TIME_MILLISECONDS), **kw)
     logger.propagate = False
 

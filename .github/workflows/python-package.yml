@@ -5,7 +5,7 @@ name: build
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "**" ]
   pull_request:
     branches: [ "main" ]
 
@@ -14,6 +14,8 @@ permissions:
 
 jobs:
   prepare:
+    # the pull requests from this repository are already tested by the push to their branch
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     outputs:
       package: ${{ steps.pkg.outputs.package }}
@@ -52,13 +54,52 @@ jobs:
         pip install .
     - name: Test ${{ env.package }} with pytest
       run: |
-        pytest --cov=$package --cov-report=xml
+        # the coverage is only needed for the badge, which is only updated from main
+        if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+          pytest --cov=$package --cov-report=xml
+        else
+          pytest
+        fi
     - name: Upload coverage report
-      if: matrix.python-version == env.cov_python_version
+      if: github.ref == 'refs/heads/main' && matrix.python-version == env.cov_python_version
       uses: actions/upload-artifact@v7
       with:
         name: coverage-report
         path: coverage.xml
+  network:
+    # the network interfaces are read with functions that are specific to each operating system
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+        python-version: ["3.10", "3.13"]
+    env:
+      package: ${{ needs.prepare.outputs.package }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ matrix.python-version }}
+    - name: Install ${{ env.package }}
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install pytest psutil
+        python -m pip install .
+    - name: Show the network configuration
+      # for comparing the output of the system's commands with Tinyscript's
+      run: |
+        if [ "$RUNNER_OS" = "Windows" ]; then ipconfig -all; else ifconfig; fi
+        netstat -rn
+        python -c "from tinyscript.helpers.data.types.netif import *; print(interfaces(True), gateways(), gateways(True), sep='\n')"
+    - name: Test the network interfaces with pytest
+      run: |
+        python -m pytest -v -rs tests/test_helpers_data_netif.py
   coverage:
     # only publish the badge for commits on main (not for pull requests)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -107,7 +148,7 @@ jobs:
       contents: read
       id-token: write  # for PyPI trusted publishing (OIDC)
     runs-on: ubuntu-latest
-    needs: [prepare, build]
+    needs: [prepare, build, network]
     env:
       package: ${{ needs.prepare.outputs.package }}
     steps:

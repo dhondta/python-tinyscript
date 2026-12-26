@@ -18,6 +18,12 @@ arg1 = test
 arg2 = True"""
 
 
+def _no_pango(name, *args, __import=__import__, **kwargs):
+    if name == "weasyprint":
+        raise OSError("cannot load library 'libpango-1.0-0'")
+    return __import(name, *args, **kwargs)
+
+
 class TestParser(TestCase):
     @classmethod
     def setUpClass(cls):
@@ -234,6 +240,33 @@ class TestParser(TestCase):
         self.assertIs(args.css, None)
         self.assertEqual(args.theme, "default")
         self.assertIs(args.filename, None)
+    
+    def test_report_without_weasyprint(self):
+        global parser
+        temp_stdout(self)
+        from tinyscript.report.report import check_pdf_support
+        self.assertIsNone(check_pdf_support())
+        with mock_patch.dict("sys.modules", {'weasyprint': None}):
+            self.assertIn("WeasyPrint", check_pdf_support())
+            # default format: use HTML instead
+            sys.argv[1:] = []
+            initialize(report_func=lambda: (Title("Test"), ))
+            self.assertEqual(args.output, "html")
+            # explicitly requested: fail at startup
+            parser = proxy_parser  # initialize(...) replaces the proxy parser with the real one
+            sys.argv[1:] = ["--output", "pdf"]
+            with mock_patch("sys.stderr"):
+                self.assertRaises(SystemExit, initialize, report_func=lambda: (Title("Test"), ))
+            # another format: no check
+            parser = proxy_parser
+            sys.argv[1:] = ["--output", "md"]
+            initialize(report_func=lambda: (Title("Test"), ))
+            self.assertEqual(args.output, "md")
+        # WeasyPrint installed without its system libraries
+        modules = {k: v for k, v in sys.modules.items() if k.split(".")[0] != "weasyprint"}
+        with mock_patch.dict("sys.modules", modules, clear=True), mock_patch("builtins.__import__", _no_pango):
+            self.assertIn("Pango", check_pdf_support())
+        sys.argv[1:] = []
     
     def test_report_bad_function(self):
         temp_stdout(self)

@@ -2,10 +2,11 @@
 
 """
 import code
-import patchy
 import types
 from collections import deque
 from functools import wraps
+
+from .patch import get_source, is_definition, patch, set_source, temp_patch, unpatch
 
 
 BLOCK_KW = ["class", "def", "elif", "else", "except", "finally", "for", "if", "try", "while", "with"]
@@ -14,9 +15,9 @@ N_MODIF  = 3
 is_function  = lambda f: isinstance(f, types.FunctionType)
 is_method    = lambda f: isinstance(f, types.MethodType)
 
-code.patch   = patchy.patch
-code.unpatch = patchy.unpatch
-code.Patch   = patchy.temp_patch 
+code.patch   = patch
+code.unpatch = unpatch
+code.Patch   = temp_patch
 
 
 __orig_code = {}
@@ -32,8 +33,8 @@ def __apply_code(func, old_code, new_code):
     """ Apply the new code in the given function object. """
     new_code = "\n".join(new_code)
     try:
-        patchy.api._set_source(func, new_code)
-    except (IndentationError, SyntaxError) as e:
+        set_source(func, new_code)
+    except (SyntaxError, ValueError) as e:
         raise PatchError(e)
     return old_code != new_code
 
@@ -86,7 +87,7 @@ def __sort_int_text_pairs(text, lst, item):
         if not 0 <= n < l:
             raise PatchError(s + " (invalid index {})".format(n))
         # check for doubles
-        if d.get(n) is not None:
+        if n in d:
             raise PatchError(s + " (double index {})".format(n))
         # check for inconsistent line
         line = lst[i+1]
@@ -212,18 +213,16 @@ def code_replace(func, *replacements):
     :return:             whether code was modified or not
     """
     __validate(func)
-    try:
-        patchy.replace(func, *replacements)
-        old_code, new_code = replacements
-    # if normal handling fails, get whole function's code first, apply replacement then retry
-    except:
-        if len(replacements) % 2 != 0:
-            raise PatchError("Bad code replacement")
-        old_code = code_source(func)
-        new_code = old_code
+    if len(replacements) % 2 != 0:
+        raise PatchError("Bad code replacement")
+    old_code = new_code = code_source(func)
+    # either replace the whole function or only parts of its code
+    if len(replacements) == 2 and is_definition(replacements[1], func.__name__):
+        new_code = replacements[1]
+    else:
         for i in range(0, len(replacements), 2):
             new_code = new_code.replace(replacements[i], replacements[i+1])
-        patchy.replace(func, old_code, new_code)
+    set_source(func, new_code)
     # report whether the code was changed or not
     return old_code != new_code
 code.replace = code_replace
@@ -268,7 +267,7 @@ def code_restore(func):
     __validate(func)
     old_code = __orig_code.get(func)
     if old_code is not None:
-        patchy.api._set_source(func, patchy.api.dedent(old_code))
+        set_source(func, old_code)
         __old_code[func] = deque([], N_MODIF)
         return True
     return False
@@ -285,7 +284,7 @@ def code_revert(func):
     try:
         old_code = __old_code.get(func).pop()
         if old_code is not None:
-            patchy.api._set_source(func, patchy.api.dedent(old_code))
+            set_source(func, old_code)
             return True
     except:
         return False
@@ -299,10 +298,6 @@ def code_source(func):
     :return:     function's source code
     """
     __validate(func)
-    return patchy.api._get_source(func)
+    return get_source(func)
 code.source = code_source
-
-
-# disable source AST check to avoid Python compatibility errors
-code_replace(patchy.api._assert_ast_equal, "current_ast = ast.parse", "return #current_ast = ast.parse", cache=False)
 

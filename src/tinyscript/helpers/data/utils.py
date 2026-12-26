@@ -7,8 +7,7 @@ from .types import *
 from ..common import ensure_str
 from ...preimports import ast, random, re
 
-for _m in ["binascii", "patchy"]:
-    lazy_load_module(_m)
+lazy_load_module("binascii")
 lazy_load_module("string", alias="strmod")
 
 

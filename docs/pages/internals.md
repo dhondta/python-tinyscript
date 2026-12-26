@@ -78,7 +78,7 @@ Its parameters are listed in the [reference](reference.md#initialize) and explai
 
 ## Pre-configured colored logger
 
-Tinyscript preconfigures a logger using the [`logging`](https://docs.python.org/3/howto/logging-cookbook.html) and [`coloredlogs`](https://github.com/xolox/python-coloredlogs) modules, immediately accessible in the global scope when `initialize` has been executed. If required, the logging format can be redefined.
+Tinyscript preconfigures a logger using the [`logging`](https://docs.python.org/3/howto/logging-cookbook.html) module with colored messages, immediately accessible in the global scope when `initialize` has been executed. If required, the logging format can be redefined.
 
 Normal script :
 

@@ -2,8 +2,8 @@
 
 """
 import netaddr
-import netifaces
 from tinyscript.helpers.data.types import *
+from tinyscript.helpers.data.types.netif import gateways, interfaces
 
 from utils import *
 
@@ -60,19 +60,19 @@ class TestHelpersDataTypes(TestCase):
         self.assertEqual(file_mode("666"), 438)
         self.assertRaises(ValueError, file_mode, "BAD")
 
-    def test_file_type_with_distribution_magic(self):
-        # the libmagic bindings of Linux distributions (e.g. python3-magic) have detect_from_filename and no from_file
-        from collections import namedtuple
-        from types import SimpleNamespace
-        import tinyscript.helpers.data.types.files as files
-        result = namedtuple("FileMagic", ["mime_type", "encoding", "name"])("text/plain", "us-ascii", "ASCII text")
+    def test_file_type_identification(self):
         with open("test-magic.txt", 'w') as f:
             f.write("test")
-        with mock_patch.object(files, "magic", SimpleNamespace(detect_from_filename=lambda p: result)):
-            self.assertTrue(is_filetype("test-magic.txt", "ASCII text"))
-            self.assertTrue(is_mimetype("test-magic.txt", "text/plain"))
-            self.assertFalse(is_mimetype("test-magic.txt", "image/png"))
+        self.assertEqual(magic("test-magic.txt", mime=True), "text/plain")
+        self.assertIn("ASCII text", magic("test-magic.txt"))
+        self.assertTrue(is_filetype("test-magic.txt", "ASCII text"))
+        self.assertTrue(is_mimetype("test-magic.txt", "text/plain"))
+        self.assertFalse(is_mimetype("test-magic.txt", "image/png"))
         remove("test-magic.txt")
+        self.assertRaises(OSError, magic, "does_not_exist")
+        from tinyscript.helpers.data.types.libmagic import _load_library
+        with mock_patch("ctypes.util.find_library", return_value=None), mock_patch("ctypes.CDLL", side_effect=OSError):
+            self.assertRaises(ImportError, _load_library.__wrapped__)
     
     def test_general_purpose_types(self):
         self.assertEqual(int_range(1, 2), 1)
@@ -216,21 +216,21 @@ class TestHelpersDataTypes(TestCase):
         self.assertRaises(ValueError, port_number_range, -1)
         self.assertRaises(ValueError, port_number_range, 123456789)
         self.assertRaises(ValueError, port_number_range, "40-20")
-        GOOD = netifaces.interfaces()[0]
+        GOOD = list(interfaces())[0]
         BAD  = "THIS_INTERFACE_DOES_NOT_EXIST"
         self.assertTrue(network_interface(GOOD))
         self.assertRaises(ValueError, network_interface, BAD)
-        AGOOD = list(netifaces.ifaddresses(GOOD).values())[0][0]['addr']
+        AGOOD = next(a for addresses in interfaces().values() for a in addresses)
         ABAD  = "THIS_ADDRESS_IS_NOT_VALID"
         self.assertTrue(interface_address(AGOOD))
         self.assertRaises(ValueError, interface_address, BAD)
         self.assertTrue(interface_address_list([AGOOD]))
         self.assertRaises(ValueError, interface_address_list, [BAD])
         self.assertEqual(interface_address_filtered_list([BAD]), [])
-        GGOOD = list(netifaces.gateways()['default'].values())
+        GGOOD = gateways(default=True)
         if len(GGOOD) > 0:
-            self.assertTrue(gateway_address(GGOOD[0][0]))
-            self.assertTrue(default_gateway_address(GGOOD[0][0]))
+            self.assertTrue(gateway_address(GGOOD[0]))
+            self.assertTrue(default_gateway_address(GGOOD[0]))
         GBAD  = "THIS_GATEWAY_ADDRESS_IS_NOT_VALID"
         self.assertRaises(ValueError, gateway_address, GBAD)
         self.assertRaises(ValueError, default_gateway_address, GBAD)
@@ -357,11 +357,11 @@ class TestHelpersDataTypes(TestCase):
         self.assertTrue(is_mac("01-02-03-04-05-06"))
         self.assertFalse(is_mac("01:02:03:04:05"))
         self.assertFalse(is_mac("01|02|03|04|05|06"))
-        GOOD = netifaces.interfaces()[0]
+        GOOD = list(interfaces())[0]
         BAD  = "THIS_INTERFACE_DOES_NOT_EXIST"
         self.assertTrue(is_netif(GOOD))
         self.assertFalse(is_netif(BAD))
-        AGOOD = list(netifaces.ifaddresses(GOOD).values())[0][0]['addr']
+        AGOOD = next(a for addresses in interfaces().values() for a in addresses)
         ABAD  = "THIS_ADDRESS_IS_NOT_VALID"
         self.assertTrue(is_ifaddr(AGOOD))
         self.assertFalse(is_ifaddr(ABAD))

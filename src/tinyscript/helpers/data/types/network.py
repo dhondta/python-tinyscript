@@ -1,14 +1,14 @@
 """Network-related checking functions and argument types.
 
 """
+from .netif import gateways, interfaces
 from .strings import _str2list
 from ....preimports import itertools, re
 
 
 __all__ = __features__ = []
 
-for _m in ["netaddr", "netifaces"]:
-    lazy_load_module(_m)
+lazy_load_module("netaddr")
 
 
 # network-related check functions
@@ -81,15 +81,8 @@ email_address.__name__ = "email address"
 
 def __gateway_address(gw, default=False, fail=True):
     """ Gateway IP address validation. """
-    g = netifaces.gateways() if not default else netifaces.gateways()['default']
-    for k, v in g.items():
-        if k == "default":
-            continue
-        if isinstance(v, tuple):
-            v = [v]
-        for l in v:
-            if gw == l[0]:
-                return gw
+    if gw in gateways(default):
+        return gw
     if fail:
         raise ValueError("Bad {}gateway".format(["", "default "][default]))
 default_gateway_address = lambda gw: __gateway_address(gw, True)
@@ -112,11 +105,9 @@ hostname.__name__ = "hostname"
 
 def __interface_address(addr, fail=True):
     """ Interface address validation. """
-    for iface in netifaces.interfaces():
-        for k, v in netifaces.ifaddresses(iface).items():
-            for d in v:
-                if addr in d.values():
-                    return addr
+    # the netmasks and the broadcast addresses are accepted too
+    if any(addr in addresses for addresses in interfaces(related=True).values()):
+        return addr
     if fail:
         raise ValueError("Bad interface address")
 interface_address = lambda a: __interface_address(a)
@@ -221,7 +212,7 @@ mac_address.__name__ = "MAC address"
 
 def __network_interface(netif, fail=True):
     """ Network interface validation. """
-    if netif in netifaces.interfaces():
+    if netif in interfaces():
         return netif
     if fail:
         raise ValueError("Not an existing interface")

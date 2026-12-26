@@ -4,21 +4,21 @@
     
 Formerly a set of [helper functions](helpers.md), the following have been attached to the `code` module, which is now preimported.
     
-Code can be monkey-patched at runtime using multiple functions, depending on what should be patched and how. Note that some of the functions rely on the [`patchy`](https://github.com/adamchainz/patchy) module.
+Code can be monkey-patched at runtime using multiple functions, depending on what should be patched and how. The underlying mechanism is adapted from [`patchy`](https://github.com/adamchainz/patchy) ; `patch`, `unpatch` and `Patch` need the `patch` command.
     
 - `add_line`, `add_lines`, `insert_line`, `insert_lines`: it allows to add line(s) at specific indices (starting from 0), before or after (using `after=True`).
 - `delete_line`, `delete_lines`, `remove_line`, `remove_lines`: it allows to delete line(s) by index (starting from 0).
-- `patch`: alias for `patchy.patch`, taking a function and a patch file's text as arguments.
-- `replace`: wrapper for `patchy.replace`, handling multiple replacements at a time, either replacing whole function (like in original `replace`) or only parts of the code.
+- `patch`: applies a patch, taking a function and a patch file's text as arguments.
+- `replace`: handles multiple replacements at a time, either replacing the whole function or only parts of its code.
 - `replace_lines`: for replacing specific lines in the code of a given function, specifying replacements as pairs of line index (starting from 0) and replacement text.
 - `restore`: for restoring a function to its original code.
 - `revert`: for reverting code to a previous version (up to 3 previous versions).
-- `source`: for getting function's source code (shortcut for `patchy.api._get_source`).
-- `unpatch`: alias for `patchy.unpatch`, taking a function and a previous patch file's text as arguments in order to revert the function to its previous version.
+- `source`: for getting function's source code, including its modifications.
+- `unpatch`: reverts a patch, taking a function and a previous patch file's text as arguments in order to revert the function to its previous version.
 
 A context manager is also available:
 
-- `Patch`: alias for `patchy.temp_patch`, taking a function in argument and a patch ; it patches the function in the context of the open code block and then restores the function at the end of this block.
+- `Patch`: temporarily applies a patch, taking a function in argument and a patch ; it patches the function in the context of the open code block and then restores the function at the end of this block.
 
 -----
 
@@ -104,7 +104,7 @@ A context manager is also available:
 
 - `addLogLevel`: adds a custom log level (with a color).
 - `bindLogger`: decorates a function or method to provide a logger (`self.logger` for a method, global `logger` for a function).
-- `configLogger`: configures the given logger with an `InterceptionHandler` (for catching and re-displaying the last log record) and a `StreamHandler`, also installing it in `coloredlogs`.
+- `configLogger`: configures the given logger with an `InterceptionHandler` (for catching and re-displaying the last log record) and a colored `StreamHandler`, and a `FileHandler` if `logfile` is given.
 - `delLevelName`: deletes a level from the registry by its name or integer.
 - `delLogLevel`: deletes a log level, that is, its complete definition.
 - `lastLogRecord`: displays the last log record.

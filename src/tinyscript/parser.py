@@ -31,6 +31,10 @@ def _arg(args, name, default=None):
     return getattr(args, args._collisions.get(name) or name, default)
 
 
+class _Default(str):
+    """ Default value of an option, for telling it apart from the same value given by the user. """
+
+
 def _make_report(glob, report_func):
     """ Generate the report from the elements returned by report_func, with the options of the report feature. """
     from .report import Report
@@ -273,8 +277,8 @@ def initialize(add_banner=False,
             glob['logger'].error(gt("Bad report generation function"))
         else:
             # lazily import report features
-            #  -> reason: they rely on weasyprint, which take time to be imported ; so, when report features are not
-            #              used in a script, report classes won't be loaded
+            #  -> reason: they are not needed by most scripts ; so, when report features are not used in a
+            #              script, report classes won't be loaded
             all_list = __import__("tinyscript.report", fromlist=['__all__']).__all__
             report = __import__("tinyscript.report", fromlist=all_list)
             for f in all_list:
@@ -283,7 +287,7 @@ def initialize(add_banner=False,
             r = p.add_argument_group("report arguments")
             output_func = list(filter(lambda x: getattr(x[1], '_output', False), getmembers(Report)))
             choices = list(map(lambda x: x[0], output_func))
-            if r.add_argument("--output", choices=choices, default="pdf", last=True, prefix="report",
+            if r.add_argument("--output", choices=choices, default=_Default("pdf"), last=True, prefix="report",
                               help=gt("report output format")):
                 r.add_argument("--title", last=True, prefix="report", help=gt("report title"))
                 r.add_argument("--css", last=True, prefix="report", help=gt("report stylesheet file"))
@@ -313,6 +317,14 @@ def initialize(add_banner=False,
     # 4) configure logging and get the main logger
     a = glob['args']
     configure_logger(glob, multi_level_debug, _arg(a, "relative", False), _arg(a, "logfile"), _arg(a, "syslog"))
+    # check PDF support now rather than when generating the report, once the execution is finished
+    if report_func is not None and (output := _arg(a, "output")) == "pdf":
+        from .report.report import check_pdf_support
+        if error := check_pdf_support():
+            if not isinstance(output, _Default):  # explicitly chosen by the user
+                p.error(error)
+            glob['logger'].warning(f"{error} ; the report will be generated in HTML")
+            setattr(a, a._collisions.get("output") or "output", "html")
     # 5) configure features (with glob['args'] computed)
     for k in ['interact', 'notify', 'progress', 'step', 'time']:
         globals()[f'set_{k}_items'](glob)

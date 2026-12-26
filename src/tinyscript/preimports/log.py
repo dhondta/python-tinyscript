@@ -1,13 +1,14 @@
 """Module for enhancing logging preimport.
 
 """
-import coloredlogs
 import logging
+import os
 import re
 import types
 from platform import system
 from time import gmtime
 
+from . import cologs
 from .inspectp import inspect
 
 
@@ -59,7 +60,7 @@ def addLogLevel(levelName, color, level, bold=True):
     attrs = {'color': color}
     if bold:
         attrs['bold'] = system() != "Windows"
-    coloredlogs.DEFAULT_LEVEL_STYLES[n] = attrs
+    cologs.DEFAULT_LEVEL_STYLES[n] = attrs
     logging._levelToName[level] = N
     logging._nameToLevel[N] = level
 logging.addLogLevel = addLogLevel
@@ -105,11 +106,18 @@ logging.bindLogger = bindLogger
 
 
 def configLogger(logger, level="INFO", **kwargs):
-    """ Configure colored logging for the given logger. """
+    """ Configure colored logging for the given logger.
+    
+    :param logger:   logger to be configured
+    :param level:    log level (name or integer)
+    :param relative: use relative times
+    :param logfile:  path to a file where the messages are also saved
+    :param kwargs:   other parameters for cologs.install
+    """
     if kwargs.pop('relative', False):
-        coloredlogs.ColoredFormatter = RelativeTimeColoredFormatter
-    kwargs['fmt'] = kwargs.get('fmt', coloredlogs.DEFAULT_LOG_FORMAT)
-    kwargs['datefmt'] = kwargs.get('datefmt', coloredlogs.DEFAULT_DATE_FORMAT)
+        cologs.ColoredFormatter = RelativeTimeColoredFormatter
+    kwargs['fmt'] = kwargs.get('fmt', cologs.DEFAULT_LOG_FORMAT)
+    kwargs['datefmt'] = kwargs.get('datefmt', cologs.DEFAULT_DATE_FORMAT)
     f = logging.Formatter(kwargs['fmt'], kwargs['datefmt'])
     level = level if isinstance(level, int) else getattr(logging, level)
     # ensure the InterceptionHandler is present
@@ -117,19 +125,18 @@ def configLogger(logger, level="INFO", **kwargs):
         h = logging.InterceptionHandler()
         h.setLevel(1)
         logger.addHandler(h)
-    # ensure there is at least one StreamHandler
-    if not any(isinstance(h, logging.StreamHandler) for h in logger.handlers):
-        h = logging.StreamHandler()
-        h.setFormatter(f)
-        h.setLevel(level)
-        logger.addHandler(h)
-        coloredlogs.install(level, logger=logger, **kwargs)
+    # ensure the FileHandler is present if a log file is given
+    if logfile := kwargs.pop('logfile', None):
+        logfile = os.path.abspath(logfile)
+        if not any(isinstance(h, logging.FileHandler) and h.baseFilename == logfile for h in logger.handlers):
+            logger.addHandler(logging.FileHandler(logfile, encoding="utf-8"))
     # now, update logger's relevant handlers with the new level
     for h in logger.handlers:
         if not isinstance(h, logging.InterceptionHandler):
             h.setFormatter(f)
             h.setLevel(level)
-            coloredlogs.install(level, logger=logger, **kwargs)
+    # finally, (re)install the colored handler, which also ensures that there is one
+    cologs.install(level, logger=logger, **kwargs)
 logging.configLogger = configLogger
 
 
@@ -157,7 +164,7 @@ def delLogLevel(levelName):
     __del(globals(), "{}_COLOR".format(N))
     delLevelName(levelName)
     __del(logging.Logger, n)
-    __del(coloredlogs.DEFAULT_LEVEL_STYLES, n)
+    __del(cologs.DEFAULT_LEVEL_STYLES, n)
 logging.delLogLevel = delLogLevel
 
 
@@ -287,7 +294,7 @@ class InterceptionHandler(logging.Handler):
 logging.InterceptionHandler = InterceptionHandler
 
 
-class RelativeTimeColoredFormatter(coloredlogs.ColoredFormatter):
+class RelativeTimeColoredFormatter(cologs.ColoredFormatter):
     """ Custom formatter for computing relative times. """
     converter = gmtime
     
@@ -334,6 +341,6 @@ def __setup_lr_logger():
     f = logging.Formatter("\r%(asctime)s [%(levelname)s] %(message)s")
     h.setFormatter(f)
     l.addHandler(h)
-    coloredlogs.install(1, logger=l)
+    cologs.install(1, logger=l)
 __setup_lr_logger()
 

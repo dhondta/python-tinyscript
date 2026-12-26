@@ -2,7 +2,7 @@
 
 Tinyscript models a report as a list of elements (titles, paragraphs, tables, lists, code blocks, images, ...) that can be rendered to many formats from the same object.
 
-The report classes live in `tinyscript.report`. They are not part of the star import, because they rely on [WeasyPrint](https://weasyprint.org/), which is slow to import:
+The report classes live in `tinyscript.report`. They are not part of the star import, because most tools do not need them:
 
 ```python
 from tinyscript.report import *
@@ -111,7 +111,7 @@ Each output format is a method of `Report`:
 `html(indent=4)` | an HTML document
 `json(indent=2, orient="split", data_only=False)` | a dictionary `{name: data}` of all elements (or only `Data`, `List` and `Table` with `data_only=True`)
 `md()` | Markdown
-`pdf()` | a PDF file named after `filename`, rendered with WeasyPrint from the HTML output and the stylesheet
+`pdf()` | a PDF file named after `filename`, rendered with [WeasyPrint](https://weasyprint.org/) from the HTML output and the stylesheet (needs [Pango](installation.md#system-dependencies))
 `rst()` | reStructuredText
 `xml(indent=2, data_only=False)` | XML, with elements named like in the JSON output
 `yaml(indent=2, orient="records", data_only=False)` | same data as `json`, meant for YAML

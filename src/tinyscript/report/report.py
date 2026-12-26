@@ -16,6 +16,20 @@ __all__ = __features__ = ["Report"]
 PAGE_CSS = "@page{size:%(size)s;margin:%(margins)s;%(header)s%(footer)s}"
 
 
+def check_pdf_support():
+    """ Check that PDF reports can be generated, i.e. that WeasyPrint and its system libraries are available.
+    
+    :return: None if supported, otherwise the error message
+    """
+    try:
+        import weasyprint
+    except ImportError as e:
+        return f"PDF reports need WeasyPrint, which cannot be imported ({e})"
+    except OSError:  # raised when a shared library is missing
+        return "PDF reports need Pango, which is not installed (e.g. packages libpango-1.0-0 and libpangoft2-1.0-0 " \
+               "on Debian/Ubuntu)"
+
+
 class Report(list):
     """ This class represents a whole report. """
     page_css = "@page{size:%(size)s;margin:%(margins)s;%(header)s%(footer)s}"

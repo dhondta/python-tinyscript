@@ -20,6 +20,25 @@ def dummy3():
     return 1
 
 
+def dummy4():
+    x = 1
+    return x
+
+
+def dummy5(a):
+    if a:
+        return 1
+    return 2
+
+
+class Dummy:
+    def __init__(self):
+        self.__value = 21
+    
+    def method(self):
+        return self.__value
+
+
 class TestPreimportsCode(TestCase):
     def test_function_replacement(self):
         self.assertRaises(ValueError, code.replace, code, "", "")
@@ -33,6 +52,35 @@ class TestPreimportsCode(TestCase):
         self.assertEqual(dummy1(), 126)
         # this will trigger an error as the replacement has a bad format
         self.assertRaises(code.PatchError, code.replace, dummy1, "bad")    
+
+    def test_function_patch(self):
+        patch = "@@ -1,3 +1,3 @@\n def dummy4():\n-    x = 1\n+    x = 2\n     return x\n"
+        self.assertEqual(dummy4(), 1)
+        code.patch(dummy4, patch)
+        self.assertEqual(dummy4(), 2)
+        self.assertRaises(ValueError, code.patch, dummy4, patch)  # already applied
+        code.unpatch(dummy4, patch)
+        self.assertEqual(dummy4(), 1)
+        with code.Patch(dummy4, patch):
+            self.assertEqual(dummy4(), 2)
+        self.assertEqual(dummy4(), 1)
+        self.assertEqual(code.Patch(dummy4, patch)(lambda: dummy4())(), 2)
+        self.assertEqual(dummy4(), 1)
+    
+    def test_method_and_closure_replacement(self):
+        value = 1
+        def closure():
+            return value
+        code.replace(closure, "return value", "return value + 1")
+        self.assertEqual(closure(), 2)
+        code.replace(closure, "return value + 1", "return 3")  # does not use the free variable anymore
+        self.assertEqual(closure(), 3)
+        code.replace(Dummy.method, "self.__value", "self.__value * 2")
+        self.assertEqual(Dummy().method(), 42)
+        # a replaced block that is not a function definition must not be taken as the whole function
+        code.replace(dummy5, "if a:\n        return 1", "if not a:\n        return 1")
+        self.assertEqual(dummy5(False), 1)
+        self.assertRaises(ValueError, code.replace, dummy5, "def dummy5(a)", "class dummy5")
 
     def test_function_line_operations(self):
         # this will modify lines by index

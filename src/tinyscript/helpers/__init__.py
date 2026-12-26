@@ -15,6 +15,7 @@ from .docstring import *
 from .expressions import *
 from .fexec import *
 from .inputs import *
+from .keys import *
 from .layout import *
 from .licenses import *
 from .notify import *
@@ -37,6 +38,7 @@ from .docstring import __features__ as _docs
 from .expressions import __features__ as _expr
 from .fexec import __features__ as _fexec
 from .inputs import __features__ as _inputs
+from .keys import __features__ as _keys
 from .layout import __features__ as _layout
 from .licenses import __features__ as _lic
 from .notify import __features__ as _notify
@@ -49,8 +51,8 @@ from .text import __features__ as _text
 from .timeout import __features__ as _to
 
 
-__helpers__ = _attack + _common + _data + _dec + _dict + _docs + _expr + _fexec + _inputs + _layout + _lic + _notify + \
-              _parser + _path + _pswd + _shell + _tsize + _text + _to
+__helpers__ = _attack + _common + _data + _dec + _dict + _docs + _expr + _fexec + _inputs + _keys + _layout + _lic + \
+              _notify + _parser + _path + _pswd + _shell + _tsize + _text + _to
 
 ts = ModuleType("ts", """
     Tinyscript helpers

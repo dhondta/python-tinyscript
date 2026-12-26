@@ -194,6 +194,27 @@ class TestHelpersDataTransform(TestCase):
         self.assertEqual(json2xml("]]>", cdata=True, **kw), "<item><![CDATA[]]]]><![CDATA[>]]></item>")
         self.assertIn(' id="root_', json2xml({'a': [1]}, ids=True, return_bytes=False))
         self.assertRaises(TypeError, json2xml, {'a': object()})
+    
+    def test_toml_transformation(self):
+        from datetime import date, datetime, time, timezone
+        from pathlib import Path
+        data = {'t': "a\"b'\\\n\x00\x85\xe9", 'i': 1, 'f': 1e-7, 'b': True, 'n': None, 'l': [1, [2, 3]], 'e': [],
+                'd': [date(2026, 1, 2), time(3, 4), datetime(2026, 1, 2, 3, 4, tzinfo=timezone.utc)],
+                's': {'x y': {'z': "1"}, 'empty': {}}, 'a': [{'k': 1, 's': {'v': 2}, 'l': [{'m': 1}]}, {'k': 2}],
+                'mixed': [1, {'a': None, 'b': 1}, {}]}
+        toml = dict2toml(data)
+        self.assertIn("i = 1\nf = 1e-7\nb = true\nl = [ 1, [ 2, 3,],]\ne = []\n", toml)
+        self.assertIn('\n[s."x y"]\nz = "1"\n', toml)
+        try:
+            from tomllib import loads
+        except ImportError:  # Python 3.10
+            from tomli import loads
+        del data['n'], data['mixed'][1]['a']
+        self.assertEqual(loads(toml), data)
+        self.assertEqual(json2toml({'a': Path("x")}).count('"'), 2)
+        self.assertEqual(dict2toml({}), "")
+        data['s']['self'] = data
+        self.assertRaises(ValueError, dict2toml, data)
         REPORT = """
 ______________________________________
             A NICE BANNER

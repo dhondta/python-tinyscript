@@ -29,6 +29,7 @@ def __load_kb():
         _keyboard = Controller()
     except Exception:  # catch ImportError but also Xlib.error.DisplayConnectionError
         _keyboard = None
+    return _keyboard
 _keyboard = lazy_object(__load_kb)
 
 
