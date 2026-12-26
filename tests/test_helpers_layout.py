@@ -2,11 +2,12 @@
 
 """
 import struct
+from unittest import skipIf
 from tinyscript.helpers.layout import *
 from tinyscript.helpers.layout import _NoBorder
 from tinyscript.helpers.termsize import get_terminal_size
 
-from utils import mock_patch, TestCase
+from utils import mock_patch, TestCase, WINDOWS
 
 
 class TestHelpersLayoutObjects(TestCase):
@@ -43,6 +44,15 @@ class TestHelpersLayoutObjects(TestCase):
                 t = BorderlessTable([["header 1", "header 2", "header 3"], ["a long value", "another one", "x"]])
                 self.assertIn("x", str(t))
     
+    def test_terminal_size_with_tput(self):
+        # used on Windows when there is no console
+        for outputs, size in [([b"100\n", b"30\n"], (100, 30)), ([b"0\n", b"0\n"], (80, 40)), (OSError, (80, 40))]:
+            with mock_patch("platform.system", return_value="Windows"), \
+                 mock_patch("tinyscript.helpers.termsize._get_terminal_size_windows", return_value=None), \
+                 mock_patch("subprocess.check_output", side_effect=outputs):
+                self.assertEqual(get_terminal_size(), size)
+    
+    @skipIf(WINDOWS, "fcntl is not available on Windows")
     def test_terminal_size_unknown(self):
         # a new pseudo-terminal reports a size of 0x0, which must be taken as unknown
         with mock_patch("fcntl.ioctl", return_value=struct.pack("hh", 0, 0)), \

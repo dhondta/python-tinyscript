@@ -108,7 +108,8 @@ def _apply(source, patch_text, reverse, name):
     with TemporaryDirectory(prefix="tinyscript-patch") as folder:
         src, diff = os.path.join(folder, "source.py"), os.path.join(folder, "source.patch")
         for path, content in [(src, source), (diff, patch_text.rstrip("\n") + "\n")]:
-            with open(path, 'w', encoding="utf-8") as f:
+            # keep the same line endings on every platform ; 'patch' fails on Windows if they are converted to CRLF
+            with open(path, 'w', encoding="utf-8", newline="\n") as f:
                 f.write(content)
         p = run(["patch", "--force"] + ["--reverse"] * reverse + [src, diff], capture_output=True, text=True)
         if p.returncode != 0:

@@ -52,9 +52,9 @@ def _get_terminal_size_tput():
     # get terminal width
     # src: http://stackoverflow.com/questions/263890/how-do-i-find-the-width-height-of-a-terminal-window
     try:
-        cols = int(subprocess.check_call(["tput", "cols"]))
-        rows = int(subprocess.check_call(["tput", "lines"]))
-        return cols, rows
+        cols = int(subprocess.check_output(["tput", "cols"]))
+        rows = int(subprocess.check_output(["tput", "lines"]))
+        return (cols, rows) if cols > 0 and rows > 0 else None
     except:
         pass
 

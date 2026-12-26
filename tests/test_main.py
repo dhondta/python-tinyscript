@@ -185,17 +185,25 @@ class TestTsm(TestCase):
             self.skipTest("gpg is not installed")
         gnupg = join(self.tmp.name, "gnupg")
         makedirs(gnupg, mode=0o700)
-        gpg = ["gpg", "--homedir", gnupg, "--batch", "--passphrase", ""]
+        
+        def gpg(*args):
+            # relative home folder: the gpg provided with Git for Windows does not support paths like "C:\\..."
+            p = subprocess.run(["gpg", "--homedir", ".", "--batch", "--passphrase", "", *args], cwd=gnupg,
+                               capture_output=True, timeout=60)
+            self.assertEqual(p.returncode, 0, p.stderr.decode(errors="replace"))
+            return p.stdout.decode()
+        
+        # home folder in the form expected by the installed gpg (e.g. "/c/..." with Git for Windows)
+        gnupghome = re.search(r"(?m)^Home: (.*?)\r?$", gpg("--version")).group(1)
         try:
-            subprocess.run(gpg + ["--quick-gen-key", "tsm test <test@example.com>", "ed25519", "sign", "never"],
-                           check=True, capture_output=True, timeout=60)
-            key = subprocess.run(gpg + ["--armor", "--export"], check=True, capture_output=True).stdout.decode()
+            gpg("--quick-gen-key", "tsm test <test@example.com>", "ed25519", "sign", "never")
+            key = gpg("--armor", "--export")
             self.serve("signed-key.asc", key)
             script, nested = self.serve("signed-a.py", SCRIPT % "1.0"), self.serve("signed-b.py", SCRIPT % "1.0")
             self.serve("signed-sub.list", "signed-b.py\n")
             url = self.serve("signed.list", "# signed list\n%s|signed-alias\nsigned-sub.list\n" % script)
             # sign-list sets the hashes of the scripts and of the nested list (processed first), then signs the list
-            out = self.tsm("sign-list", join(self.www, "signed.list"), gnupghome=gnupg)
+            out = self.tsm("sign-list", join(self.www, "signed.list"), gnupghome=gnupghome)
             self.assertIn("Signature written", out)
             with open(join(self.www, "signed.list")) as f:
                 content = f.read()
@@ -230,24 +238,21 @@ class TestTsm(TestCase):
             with open(self.cache) as f:
                 self.assertNotIn(url, json.load(f))
             # a list signed with another key is rejected too
-            subprocess.run(gpg + ["--quick-gen-key", "other <other@example.com>", "ed25519", "sign", "never"],
-                           check=True, capture_output=True, timeout=60)
+            gpg("--quick-gen-key", "other <other@example.com>", "ed25519", "sign", "never")
             self.serve("signed.list", content)
             self.assertIn("Signature written", self.tsm("sign-list", join(self.www, "signed.list"), "-k",
-                                                        "other@example.com", gnupghome=gnupg))
+                                                        "other@example.com", gnupghome=gnupghome))
             self.assertIn("no valid signature", self.tsm("update", "-s", url))
             # ... even when this key is trusted for another source, as each source is bound to its own keys
-            other = subprocess.run(gpg + ["--armor", "--export", "other@example.com"], check=True,
-                                   capture_output=True).stdout.decode()
-            self.serve("other-key.asc", other)
+            self.serve("other-key.asc", gpg("--armor", "--export", "other@example.com"))
             self.assertIn("Added source", self.tsm("add-source", self.url + "other.list", "-k",
                                                    self.url + "other-key.asc"))
             self.assertIn("no valid signature", self.tsm("update", "-s", url))
             self.tsm("remove-source", self.url + "other.list")
             self.assertIn("Removed source", self.tsm("remove-source", url))
         finally:
-            for home in [gnupg, join(self.home, ".config", "tinyscript", "gnupg")]:
-                subprocess.run(["gpgconf", "--homedir", home, "--kill", "all"], capture_output=True)
+            for home in filter(exists, [gnupg, join(self.config, "tinyscript", "gnupg")]):
+                subprocess.run(["gpgconf", "--homedir", ".", "--kill", "all"], cwd=home, capture_output=True)
 
     def test_unsigned_source_with_hashes(self):
         script = self.serve("hashed.py", SCRIPT % "1.0")

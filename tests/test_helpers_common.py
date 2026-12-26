@@ -94,7 +94,7 @@ class TestHelpersCommon(TestCase):
         self.assertIsNone(DUMMY_CONST)
         self.assertTrue(isinstance(exists, lazy_object_proxy.Proxy))
         self.assertTrue(exists(__file__))
-        self.assertTrue(isinstance(exists, type(lambda: None)))
+        self.assertTrue(isinstance(exists, type(_init_ospathexists())))  # a builtin on Windows from Python 3.12
         self.assertIsNotNone(DUMMY_CONST)
         DUMMY_CONST = None
         lazy_load_module("re.sre_parse", alias="sre_parse")

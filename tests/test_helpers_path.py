@@ -227,6 +227,10 @@ class TestHelpersPath(TestCase):
         p = p2.load(password="secret")
         self.assertEqual(p.joinpath("folder", "file1").read_text(), "test file")
     
+    def test_project_path_archive_mime_type_on_windows(self):
+        with mock.patch("tinyscript.helpers.path.guess_type", return_value=("application/x-zip-compressed", None)):
+            self.assertTrue(ProjectPath(str(TPATH2) + "-not-created.zip").is_archive)
+    
     def test_project_path_archive_traversal(self):
         from pyzipper import AESZipFile
         tmp = Path(str(TPATH2) + "-traversal", create=True)

@@ -509,7 +509,8 @@ class MirrorPath(Path):
 class ProjectPath(Path):
     def __new__(cls, root=".", structure=None, **kwargs):
         self = super().__new__(cls, root, **kwargs)
-        if self.mime_type == "application/zip":
+        # Windows gets the MIME types from its registry, which has another one for ZIP
+        if self.mime_type in ["application/zip", "application/x-zip-compressed"]:
             self.is_archive = True
         elif self.is_file():
             raise ValueError("Bad project archive file ; should be ZIP")

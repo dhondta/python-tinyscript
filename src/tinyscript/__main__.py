@@ -247,12 +247,13 @@ def _get_sources():
 
 def _gpg(*args, data=None, keyring=True):
     """ Run gpg (with the keyring of tsm, or else the default one of the user) ; return its status output. """
-    cmd = ["gpg", "--status-fd", "1"]
+    cmd, cwd = ["gpg", "--status-fd", "1"], None
     if keyring:
         KEYRING.mkdir(mode=0o700, parents=True, exist_ok=True)
-        cmd += ["--homedir", str(KEYRING), "--batch", "--no-tty"]
+        # use a relative path, as the gpg provided with Git for Windows does not support absolute ones like "C:\\..."
+        cmd, cwd = cmd + ["--homedir", ".", "--batch", "--no-tty"], str(KEYRING)
     try:
-        p = subprocess.run(cmd + list(args), input=data, capture_output=True, timeout=300)
+        p = subprocess.run(cmd + list(args), input=data, capture_output=True, timeout=300, cwd=cwd)
     except FileNotFoundError:
         logger.error("gpg is not installed")
         return None
