@@ -8,7 +8,6 @@ from .data.transform.common import str2hex
 from .data.types.network import is_email, is_url
 from ..preimports import colorful, re, string
 
-lazy_load_module("pypandoc")
 lazy_load_module("slugify", alias="_slugify")
 
 
@@ -83,6 +82,23 @@ def hexdump(data, width=16, first=0, last=0):
         yield "%0.8x:  %s  %s" % (i, h.ljust(width*2+(width//2-1)), b)
 
 
+def _pandoc2md(text, format):
+    """ Convert text from the given format to Markdown with Pandoc.
+    
+    :param text:   text to be converted
+    :param format: source format, as supported by Pandoc (e.g. html, rst, textile)
+    """
+    from subprocess import run
+    try:
+        p = run(["pandoc", "-f", format, "-t", "markdown", "--eol=lf"], input=text.encode("utf-8"), capture_output=True)
+    except FileNotFoundError:
+        raise OSError("Pandoc is not installed ; see https://pandoc.org/installing.html")
+    if p.returncode != 0:
+        error = p.stderr.decode("utf-8", "replace").strip()
+        raise RuntimeError(f"Pandoc failed with exit code {p.returncode}: {error}")
+    return p.stdout.decode("utf-8")
+
+
 def txt_terminal_render(text, format=None, debug=False, alignleft=True, pad=None, syntax=None):
     """ This renders input text based on the selected format.
     
@@ -133,7 +149,7 @@ def txt_terminal_render(text, format=None, debug=False, alignleft=True, pad=None
         n = len(str(len(lines))) + 2
         for i, l in enumerate(lines):
             print(("{: <%d}{}" % n).format(i, l))
-    md = text if format == "md" else pypandoc.convert_text(text, "md", format=format).replace("\\", "")
+    md = text if format == "md" else _pandoc2md(text, format).replace("\\", "")
     if format != "md":
         # bug corrections
         # 1. misaligned metadata fields

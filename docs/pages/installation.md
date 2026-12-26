@@ -43,7 +43,7 @@ Most features only need Python packages, which Pip installs automatically. A few
 **Feature** | **Needs** | **Debian/Ubuntu package**
 --- | --- | ---
 File type checks (`ts.is_filetype`, `ts.file_type`, `ts.file_mimetype`, ...) | `libmagic`, used by [`python-magic`](https://pypi.org/project/python-magic/) | `libmagic1`
-Help formatted with `__docformat__` set to `html`, `rst` or `textile` | [Pandoc](https://pandoc.org/), used by [`pypandoc`](https://pypi.org/project/pypandoc/) | `pandoc`
+Help formatted with `__docformat__` set to `html`, `rst` or `textile` | [Pandoc](https://pandoc.org/) (`pandoc` in the `PATH`) | `pandoc`
 PDF [reports](reporting.md) | Pango, used by [WeasyPrint](https://weasyprint.org/) | `libpango-1.0-0`, `libpangoft2-1.0-0`
 [Notifications](utility.md#displaying-notifications) | a notification backend supported by [`plyer`](https://github.com/kivy/plyer) | e.g. `libnotify-bin`
 [Hotkeys](utility.md#hot-keys) | a graphical session supported by [`pynput`](https://github.com/moses-palmer/pynput) (X11 on Linux) | -

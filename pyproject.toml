@@ -82,12 +82,7 @@ dependencies = [
   "coloredlogs",
   "colorful",
   "dateparser>=1.1.8",
-  "dicttoxml",
-  "fonttools>=4.43.0",  # SNYK-PYTHON-FONTTOOLS-6133203
-  "json2html",
   "lazy_object_proxy>=1.9.0",
-  "markdown2>=2.5.4",
-  "markdown-it-py",
   "mmh3",
   "netaddr",
   "netifaces",
@@ -95,26 +90,17 @@ dependencies = [
   "patchy",
   "pip>=24.0",
   "plyer>=2.0.0",
-  "pydyf>=0.11.0",
-  "pygments>=2.20.0",  # SNYK-PYTHON-PYGMENTS-15746419
   "pynput",
-  "pypandoc",
-  "pypiwin32; sys_platform=='win32'",
-  "python-dateutil",
   "python-magic",
   "python-slugify",
   "pyyaml>=5.3.1",
   "pyzipper>=0.4.0",  # GHSA-crqm-m339-7m2p ; replaces pyminizip (PYSEC-2026-501, unmaintained)
   "requests>=2.32.2",  # SNYK-PYTHON-REQUESTS-6928867
   "rich",
-  "setuptools>=82.0.0",
-  "terminaltables",
-  "toml",
+  "tomli; python_version<'3.11'",
   "tqdm",
-  "urllib3>=2.2.2",  # SNYK-PYTHON-URLLIB3-7267250
   "virtualenv>=20.26.3",
   "weasyprint>=65.1",
-  "webencodings",
   "xmltodict",
 ]
 dynamic = ["version"]

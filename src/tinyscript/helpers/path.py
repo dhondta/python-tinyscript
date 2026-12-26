@@ -250,8 +250,8 @@ class Path(BasePath):
         elif LINUX:
             return self.stem.startswith(".")
         elif WINDOWS:
-            import win32api, win32con
-            return win32api.GetFileAttributes(p) & (win32con.FILE_ATTRIBUTE_HIDDEN | win32con.FILE_ATTRIBUTE_SYSTEM)
+            from stat import FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_SYSTEM
+            return bool(self.stat().st_file_attributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM))
         raise NotImplementedError("Cannot check for the hidden status on this platform")
     
     def is_samepath(self, otherpath):

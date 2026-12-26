@@ -307,7 +307,7 @@ class VirtualEnv:
         self.__reinstall = reinstall
         self.__remove = remove
         self.__requirements = requirements
-        self.__venv_dir = venvdir or __get_virtualenv()
+        self.__venv_dir = venvdir or globals()['__get_virtualenv']()  # avoid name mangling
         self.__verbose = verbose
 
     def __enter__(self):

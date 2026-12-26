@@ -70,7 +70,7 @@ Like a `list`, it supports:
 `Code(code, language=None, hl_lines=None, line_numbers=False)` | `pre` | code block, with optional syntax highlighting, highlighted lines and line numbers
 `List(*items, ordered=False)` | `ul`, `ol` | list of items (a single list argument is accepted as well)
 `Table(data, column_headers="indices", row_headers=None, column_footers=None, title=None, flt_fmt="%.2g")` | `table` | table built from a list of rows; `"indices"` generates numeric headers, `None` disables them; floats are formatted with `flt_fmt`
-`Data(data)` | | dictionary of data; its HTML is generated with [`json2html`](https://pypi.org/project/json2html/)
+`Data(data)` | | dictionary of data; its HTML is generated with `ts.dict2html`
 `Image(source, title=None, alt=None, width=None, height=None)` | `img` | image reference
 `Rule()` | `hr` | horizontal rule
 `Header(left="", center="", right="")` | | text displayed at the top of every PDF page, in three parts

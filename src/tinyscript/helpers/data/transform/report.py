@@ -1,18 +1,173 @@
 """Report data transformation functions.
 
 """
+from collections.abc import Iterable
+from functools import lru_cache
+from html import escape as html_escape
+from json import loads
+from numbers import Number
+from random import randint
+
 from ....preimports import inspect, re
 
-lazy_load_module("dicttoxml")
-lazy_load_module("json2html", alias="j2h")
 lazy_load_module("xmltodict")
 
 
 __all__ = __features__ = ["dict2html", "dict2xml", "json2html", "json2xml", "report2objects", "xml2dict", "xml2json"]
 
 
-json2html = dict2html = lazy_object(lambda: j2h.json2html.convert)
-json2xml = dict2xml = lazy_object(lambda: dicttoxml.dicttoxml)
+def dict2html(json="", table_attributes='border="1"', clubbing=True, encode=False, escape=True):
+    """ Convert a dictionary, a list or a JSON string to HTML tables and lists.
+    
+    :param json:             data to be converted
+    :param table_attributes: attributes of the HTML tables
+    :param clubbing:         convert a list of dictionaries having the same keys to a single table with a header
+    :param encode:           return ASCII bytes, with the other characters as XML references
+    :param escape:           escape HTML special characters
+    """
+    def _convert(node):
+        if isinstance(node, str):
+            return html_escape(node) if escape else str(node)
+        if hasattr(node, "items"):
+            rows = "</tr><tr>".join(f"<th>{_convert(k)}</th><td>{_convert(v)}</td>" for k, v in node.items())
+            return f"<table {table_attributes}><tr>{rows}</tr></table>" if node else ""
+        if hasattr(node, "__iter__") and hasattr(node, "__getitem__"):
+            return _convert_list(node) if node else ""
+        return str(node)
+    
+    def _convert_list(nodes):
+        if clubbing and all(hasattr(n, "keys") for n in nodes):
+            headers = list(nodes[0].keys())
+            if all(len(n) == len(headers) and all(h in n for h in headers) for n in nodes):
+                head = "</th><th>".join(map(_convert, headers))
+                body = "".join("<tr><td>" + "</td><td>".join(_convert(n[h]) for h in headers) + "</td></tr>" \
+                               for n in nodes)
+                return f"<table {table_attributes}><thead><tr><th>{head}</th></tr></thead><tbody>{body}</tbody></table>"
+        return "<ul><li>" + "</li><li>".join(map(_convert, nodes)) + "</li></ul>"
+    
+    if isinstance(json, str) and json:
+        try:
+            json = loads(json)
+        except ValueError as e:
+            # malformed JSON object ; any other string is considered as simple text
+            if "Expecting property name" in str(e):
+                raise
+    html = _convert(json or {})
+    return html.encode("ascii", "xmlcharrefreplace") if encode else html
+json2html = dict2html
+
+
+@lru_cache(maxsize=1024)
+def _is_xml_name(name):
+    """ Check if the given string can be used as the name of an XML element. """
+    from xml.dom.minidom import parseString
+    try:
+        parseString(f"<{name}>foo</{name}>")
+        return True
+    except Exception:
+        return False
+
+
+def _xml_escape(value):
+    """ Escape XML special characters. """
+    return html_escape(str(value)).replace("&#x27;", "&apos;")
+
+
+def _xml_name(key):
+    """ Get a valid element name from a dictionary key, with the related attributes if the key cannot be used. """
+    key = _xml_escape(key)
+    if _is_xml_name(key):
+        return key, {}
+    if key.isdigit():
+        return f"n{key}", {}
+    try:
+        return f"n{float(key)}", {}
+    except ValueError:
+        pass
+    if _is_xml_name(key.replace(" ", "_")):
+        return key.replace(" ", "_"), {}
+    return "key", {'name': key}
+
+
+def dict2xml(obj, root=True, custom_root="root", xml_declaration=True, ids=False, attr_type=True,
+             item_func=lambda parent: "item", cdata=False, include_encoding=True, encoding="UTF-8", return_bytes=True):
+    """ Convert a dictionary, a list or a simple value to XML.
+    
+    :param obj:              data to be converted
+    :param root:             whether the output is wrapped in a root element
+    :param custom_root:      name of the root element
+    :param xml_declaration:  start with the XML declaration (only with a root element)
+    :param ids:              add a unique identifier to the elements
+    :param attr_type:        add the data type of the elements as an attribute
+    :param item_func:        function giving the name of the items of a list from the name of its parent
+    :param cdata:            wrap values in CDATA sections
+    :param include_encoding: mention the encoding in the XML declaration
+    :param encoding:         encoding to be mentioned
+    :param return_bytes:     return UTF-8 bytes instead of a string
+    """
+    used = set()
+    
+    def _id(name):
+        while (i := f"{name}_{randint(100000, 999999999)}") in used:
+            pass
+        used.add(i)
+        return i
+    
+    def _type(value):
+        if value is None:
+            return "null"
+        for t in [bool, str, int, float]:
+            if type(value) is t:
+                return t.__name__
+        return "number" if isinstance(value, Number) else "dict" if isinstance(value, dict) else "list"
+    
+    def _element(name, value, parent, attrs):
+        if hasattr(value, "isoformat"):  # date, datetime, time
+            value = value.isoformat()
+        if value is None:
+            content = ""
+        elif isinstance(value, bool):
+            content = str(value).lower()
+        elif isinstance(value, (str, Number)):
+            content = "<![CDATA[" + str(value).replace("]]>", "]]]]><![CDATA[>") + "]]>" if cdata else \
+                      _xml_escape(value)
+        else:
+            content = _children(value, parent)
+        if attr_type:
+            attrs['type'] = _type(value)
+        return f"<{name}" + "".join(f' {k}="{v}"' for k, v in attrs.items()) + f">{content}</{name}>"
+    
+    def _children(value, parent):
+        r = ""
+        if isinstance(value, dict):
+            for k, v in value.items():
+                name, attrs = _xml_name(k)
+                if ids:
+                    attrs = {'id': _id(parent), **attrs}
+                r += _element(name, v, name, attrs)
+        elif isinstance(value, Iterable):
+            name, list_id = item_func(parent), _id(parent) if ids else None
+            for i, v in enumerate(value):
+                # the parent of nested items is the item itself, unless this is a dictionary
+                attrs = {'id': f"{list_id}_{i+1}"} if ids else {}
+                r += _element(name, v, parent if isinstance(v, dict) else name, attrs)
+        else:
+            raise TypeError(f"Unsupported data type: {value} ({type(value).__name__})")
+        return r
+    
+    parent = custom_root if root else ""
+    if obj is None or isinstance(obj, (str, Number)) or hasattr(obj, "isoformat"):
+        xml = _element(item_func(parent), obj, parent, {})
+    else:
+        xml = _children(obj, parent)
+    if root:
+        xml = f"<{custom_root}>{xml}</{custom_root}>"
+        if xml_declaration:
+            xml = '<?xml version="1.0"' + (f' encoding="{encoding}"' if include_encoding else "") + f" ?>{xml}"
+    return xml.encode("utf-8") if return_bytes else xml
+json2xml = dict2xml
+
+
 xml2json = xml2dict = lazy_object(lambda: xmltodict.parse)
 
 

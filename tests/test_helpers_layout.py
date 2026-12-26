@@ -3,6 +3,7 @@
 """
 import struct
 from tinyscript.helpers.layout import *
+from tinyscript.helpers.layout import _NoBorder
 from tinyscript.helpers.termsize import get_terminal_size
 
 from utils import mock_patch, TestCase
@@ -23,6 +24,18 @@ class TestHelpersLayoutObjects(TestCase):
         self.assertIn("-", str(bt2))
         self.assertRaises(ValueError, BorderlessTable, "BAD_DATA")
         self.assertRaises(ValueError, BorderlessTable, [])
+    
+    def test_borderless_table_rendering(self):
+        t = BorderlessTable([["h1", "h2"], ["red", "\u65e5\u672c"], ["x"]], title="T", indent=0)
+        self.assertEqual(str(t), "\nT\n=\n\n h1   h2   \n --   --   \n red  \u65e5\u672c \n x         \n")
+        # ANSI sequences are not counted in the width
+        self.assertEqual(_NoBorder([["\x1b[31mred\x1b[0m", "a"], ["long", "b\nc"]]).table,
+                         " \x1b[31mred\x1b[0m   a \n long  b \n       c ")
+        with mock_patch("tinyscript.helpers.layout.get_terminal_size", return_value=(40, 24)):
+            self.assertEqual(str(NameDescription("name", "one two three four")),
+                             "\n    name              one two three \n" + " " * 22 + "four          \n")
+        with mock_patch("tinyscript.helpers.layout.get_terminal_size", return_value=(5, 24)):
+            self.assertEqual("".join(str(NameDescription("name", "test")).split()), "nametest")
     
     def test_borderless_table_narrow_terminal(self):
         for size in [(0, 0), (5, 40)]:

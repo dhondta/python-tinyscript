@@ -110,7 +110,7 @@ This tool **does** something with `code`.
 
 !!! warning "Formats other than Markdown"
 
-    HTML, reStructuredText and Textile are first converted to Markdown with [`pypandoc`](https://pypi.org/project/pypandoc/), which needs [Pandoc](https://pandoc.org/) to be installed. With complex texts, the conversion can break the indentation or the layout. Writing the help directly in Markdown avoids the conversion.
+    HTML, reStructuredText and Textile are first converted to Markdown with [Pandoc](https://pandoc.org/), which needs to be installed. With complex texts, the conversion can break the indentation or the layout. Writing the help directly in Markdown avoids the conversion.
 
 The styles can be tuned with the `DOCFORMAT_THEME` constant, a dictionary mapping [Rich style names](https://rich.readthedocs.io/en/stable/style.html) (e.g. `markdown.h1`, `markdown.strong`, `markdown.code`) to the keyword arguments of [`rich.style.Style`](https://rich.readthedocs.io/en/stable/reference/style.html):
 

@@ -255,8 +255,8 @@ This package also provides some CLI layout objects:
 
 **Name** | **Description**
 --- | ---
-`ts.BorderlessTable` | borderless table based on an input data matrix, either with a heading line or not (`header` keyword-argument) ; relies on [`terminaltables`](https://pypi.org/project/terminaltables/)
-`ts.NameDescription` | indented name-description line, with optional details (`details` third positional argument) ; also relies on [`terminaltables`](https://pypi.org/project/terminaltables/)
+`ts.BorderlessTable` | borderless table based on an input data matrix, either with a heading line or not (`header` keyword-argument)
+`ts.NameDescription` | indented name-description line, with optional details (`details` third positional argument)
 
 -----
 
@@ -674,7 +674,7 @@ The currently supported functions are:
     'é'
     ```
 
-- Dictionary <=> HTML/XML: `ts.dict2html` / `ts.json2html` (relying on [`json2html`](https://pypi.org/project/json2html/)), `ts.dict2xml` / `ts.json2xml` (relying on [`dicttoxml`](https://pypi.org/project/dicttoxml/)) and `ts.xml2dict` / `ts.xml2json` (relying on [`xmltodict`](https://pypi.org/project/xmltodict/))
+- Dictionary <=> HTML/XML: `ts.dict2html` / `ts.json2html`, `ts.dict2xml` / `ts.json2xml` and `ts.xml2dict` / `ts.xml2json` (relying on [`xmltodict`](https://pypi.org/project/xmltodict/))
 
     ```pycon
     >>> ts.dict2xml({'a': 1})

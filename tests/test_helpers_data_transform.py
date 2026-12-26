@@ -174,6 +174,26 @@ class TestHelpersDataTransform(TestCase):
         XML = json2xml(DICT)
         self.assertTrue(XML)
         self.assertTrue(xml2json(XML))
+        self.assertEqual(json2html('{"a": [1, "<b>"]}'),
+                         '<table border="1"><tr><th>a</th><td><ul><li>1</li><li>&lt;b&gt;</li></ul></td></tr></table>')
+        self.assertEqual(json2html([{'<a>': 1}, {'<a>': 2}], table_attributes='class="t"'),
+                         '<table class="t"><thead><tr><th>&lt;a&gt;</th></tr></thead><tbody><tr><td>1</td></tr>'
+                         '<tr><td>2</td></tr></tbody></table>')
+        self.assertEqual(json2html([{'a': 1}, {'b': "\xe9"}], encode=True),
+                         b'<ul><li><table border="1"><tr><th>a</th><td>1</td></tr></table></li>'
+                         b'<li><table border="1"><tr><th>b</th><td>&#233;</td></tr></table></li></ul>')
+        self.assertEqual(json2html("simple text"), "simple text")
+        self.assertEqual(json2html({}), "")
+        self.assertRaises(ValueError, json2html, "{bad: 1}")
+        self.assertEqual(json2xml({'a': 1}),
+                         b'<?xml version="1.0" encoding="UTF-8" ?><root><a type="int">1</a></root>')
+        kw = {'root': False, 'attr_type': False, 'return_bytes': False}
+        self.assertEqual(json2xml({1: "<", 'b c': None, 'd&e': [True, {'f': 1.5}], '-2': "x"}, **kw),
+                         '<n1>&lt;</n1><b_c></b_c><key name="d&amp;e"><item>true</item><item><f>1.5</f></item></key>'
+                         '<n-2.0>x</n-2.0>')
+        self.assertEqual(json2xml("]]>", cdata=True, **kw), "<item><![CDATA[]]]]><![CDATA[>]]></item>")
+        self.assertIn(' id="root_', json2xml({'a': [1]}, ids=True, return_bytes=False))
+        self.assertRaises(TypeError, json2xml, {'a': object()})
         REPORT = """
 ______________________________________
             A NICE BANNER

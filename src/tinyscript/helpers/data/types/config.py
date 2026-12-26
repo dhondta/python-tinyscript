@@ -3,8 +3,17 @@
 """
 import configparser as ini
 
-for _m in ["json", "toml", "yaml"]:
+for _m in ["json", "yaml"]:
     lazy_load_module(_m)
+
+
+def __load_toml():
+    try:
+        import tomllib
+    except ImportError:  # Python 3.10
+        import tomli as tomllib
+    return tomllib
+toml = lazy_object(__load_toml)
 
 
 __all__ = __features__ = []
@@ -39,7 +48,7 @@ def __check_file(c, ctype, fail=True, is_file=True):
         elif ctype in ["json", "toml"]:
             m = globals()[ctype]
             if is_file:
-                with open(c, 'rt') as f:
+                with open(c, 'rb') as f:  # tomllib only supports binary files
                     cfg = m.load(f)
             else:
                 cfg = m.loads(c)

@@ -3,7 +3,7 @@
 """
 import py_compile
 from tempfile import gettempdir
-from unittest import TestCase
+from unittest import mock, TestCase
 
 from tinyscript import b
 from tinyscript.helpers.path import *
@@ -98,6 +98,13 @@ class TestHelpersPath(TestCase):
         self.assertIsNotNone(PATH.is_readable())
         self.assertIsNotNone(PATH.is_writable())
         self.assertIsNotNone(PATH.is_in_path_env_var())
+    
+    def test_hidden_file_on_windows(self):
+        m = "tinyscript.helpers.path."
+        with mock_patch(m + "DARWIN", False), mock_patch(m + "LINUX", False), mock_patch(m + "WINDOWS", True):
+            for attributes, hidden in [(0x20, False), (0x2, True), (0x4, True)]:
+                with mock_patch.object(Path, "stat", return_value=mock.Mock(st_file_attributes=attributes)):
+                    self.assertIs(Path("test").is_hidden(), hidden)
     
     def test_config_path(self):
         PATH = ConfigPath("test-app", file=True)
