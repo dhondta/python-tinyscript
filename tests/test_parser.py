@@ -180,6 +180,10 @@ class TestParser(TestCase):
         sys.argv[1:] = []
         initialize(noargs_action="notify")
         self.assertTrue(args.notify)
+        # do not display the errors logged by the next tests as desktop notifications
+        handlers = [h for h in logger.handlers if type(h).__name__ == "NotificationHandler"]
+        self.assertEqual(len(handlers), 1)
+        logger.removeHandler(handlers[0])
     
     def test_noargs_progress(self):
         sys.argv[1:] = []

@@ -33,9 +33,18 @@ class TestNotify(TestCase):
         self.assertIn("notify", g)
     
     def test_notifications(self):
-        logger.info("test message")
-        logger.warning("test message")
-        logger.error("test message")
+        # simulated, so that running the tests does not display anything on the desktop
+        with mock_patch.object(sys.modules['tinyscript.helpers.notify'], "plyer") as plyer:
+            logger.info("test message")
+            logger.warning("test message")
+            logger.error("test message")
+        calls = plyer.notification.method_calls
+        self.assertEqual(len(calls), 3)
+        for call, level in zip(calls, ["info", "warning", "error"]):
+            values = [*call.args, *call.kwargs.values()]
+            self.assertIn("test message", values)
+            if not WINDOWS:  # the icon is converted on Windows
+                self.assertTrue(any(str(v).endswith(f"{level}.png") for v in values))
         g = globals()
         g['NOTIFICATION_TIMEOUT'] = "BAD"
         self.assertRaises(ValueError, set_notify_items, g)
