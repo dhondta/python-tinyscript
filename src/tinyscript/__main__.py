@@ -40,7 +40,7 @@ for _bin in ["~/.bin", "~/.local/bin", "~/.opt/bin"]:
         break
     BIN = None
 if BIN is None:
-    for p in os.environ['PATH'].split(":"):
+    for p in os.environ['PATH'].split(os.pathsep):
         p = Path(p, expand=True)
         if p.is_writable():
             BIN = p
@@ -353,7 +353,7 @@ def _sign_list(path, key=None, seen=None):
      processed first, as local files), then sign it with a detached signature (path + ".asc") if key is not False. """
     path, seen, lines = Path(path, expand=True).absolute(), seen or set(), []
     seen.add(str(path))
-    for l in path.read_text().split("\n"):
+    for l in path.read_text(encoding="utf-8").split("\n"):
         line = l.strip()
         if line == "" or line.startswith("#"):
             lines.append(l)
@@ -373,7 +373,7 @@ def _sign_list(path, key=None, seen=None):
                 return False
             content = local.read_bytes()
         lines.append(f"{link}#sha256={hashlib.sha256(content).hexdigest()}" + (f"|{alias.strip()}" if alias else ""))
-    path.write_text("\n".join(lines))
+    path.write_bytes("\n".join(lines).encode())
     logger.info(f"Hashes of '{path}' updated")
     if key is False:
         return True
@@ -476,11 +476,12 @@ def main():
         else:
             script = BIN.joinpath(args.name)
         if script.exists() and not args.force:
-            meta = _parse_metadata(script.read_text())
+            meta = _parse_metadata(script.read_text(encoding="utf-8"))
             v = meta.get('version')
             logger.warning((f"Script '{args.name}' already exists") + [f" (version: {v})", ""][v is None])
         else:
-            local_v = __version(_parse_metadata(script.read_text()).get('version') if script.exists() else None)
+            local_v = __version(_parse_metadata(script.read_text(encoding="utf-8")).get('version')
+                                if script.exists() else None)
             for cache, source, scripts in _iter_sources(args.source):
                 if args.name in scripts.keys():
                     link, sha256 = scripts[args.name]['link'], scripts[args.name].get('sha256')
@@ -496,7 +497,7 @@ def main():
                     meta = _parse_metadata(content)
                     v = __version(meta.get('version'))
                     if v >= local_v:
-                        script.write_text(content)
+                        script.write_text(content, encoding="utf-8")
                         cache[source][args.name].update(meta)
                         script.chmod(args.mode)
                         logger.info(f"Script '{args.name}' {status}" + (" (SHA256 verified)" if sha256 else ""))
@@ -558,7 +559,7 @@ def main():
                 _update_cache(cache)
             installed = BIN.joinpath(args.name) if BIN else Path(args.name)
             if installed.is_file():
-                v = _parse_metadata(installed.read_text(errors="replace")).get('version')
+                v = _parse_metadata(installed.read_text(encoding="utf-8", errors="replace")).get('version')
                 installed = f"{installed}" + (f" (version: {v})" if v else "")
             print(f"{args.name}\n  URL   : {link}\n  Source: {source}" + (f"\n  SHA256: {sha256}" if sha256 else "") +
                   f"\n  Local : {installed if isinstance(installed, str) else 'not installed'}")

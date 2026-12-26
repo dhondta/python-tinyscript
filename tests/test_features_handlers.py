@@ -44,7 +44,7 @@ def exec_script(handler, template):
     t = [f"os.kill(os.getpid(), signal.{s})", ""][s is None]
     with open(FILE, 'w+') as f:
         f.write(template.format(handler, FILE2, s, t))
-    p = subprocess.Popen(["python3", FILE])
+    p = subprocess.Popen([sys.executable, FILE])
     p.wait()
     try:
         with open(FILE2) as f:
@@ -57,6 +57,8 @@ def exec_script(handler, template):
 
 class TestHandlers(TestCase):
     def _test_handler(self, h):
+        if WINDOWS:  # os.kill terminates the process without calling the handlers
+            return
         self.assertEqual(exec_script(h, SCRIPT1), SIGNALS.get(h))
     
     @classmethod

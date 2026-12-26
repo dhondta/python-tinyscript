@@ -13,7 +13,6 @@ from argparse import _ActionsContainer, _ArgumentGroup, _MutuallyExclusiveGroup,
                      Action, _UNRECOGNIZED_ARGS_ATTR, Namespace as BaseNamespace, ArgumentParser as BaseArgumentParser
 from configparser import ConfigParser, NoOptionError, NoSectionError
 from inspect import currentframe
-from os import environ
 from os.path import abspath, basename, dirname, sep, splitext
 from shutil import which
 from stat import S_IXUSR
@@ -425,7 +424,6 @@ class ArgumentParser(BaseArgumentParser, _NewActionsContainer):
         
         :param requires: dictionary of requirements
         """
-        environ['SETUPTOOLS_USE_DISTUTILS'] = "stdlib"
         from importlib.metadata import version as get_version, PackageNotFoundError
         from packaging.version import Version
         errors = []

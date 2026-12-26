@@ -7,6 +7,7 @@ from subprocess import TimeoutExpired
 from threading import Thread
 
 from .common import b, ensure_str
+from .constants import WINDOWS
 from ..preimports import inspect, os, re, shlex, signal, subprocess, sys
 
 lazy_load_module("multiprocessing")
@@ -23,7 +24,7 @@ THREADS   = []
 def __set_cmd(cmd, **kwargs):
     sh = kwargs.get('shell', False)
     if isinstance(cmd, str):
-        if not sh:
+        if not sh and not WINDOWS:  # Windows takes the command line as is (backslashes are not escape characters)
             cmd = shlex.split(cmd)
     elif isinstance(cmd, (list, tuple)):
         cmd = " ".join(cmd) if sh else [str(x) for x in cmd]
@@ -44,14 +45,16 @@ def execute(cmd, **kwargs):
     """
     rc, to, rr = kwargs.pop('returncode', False), kwargs.pop('timeout', None), kwargs.pop('reraise', False)
     sh = kwargs.get('shell', False)
-    if sh:
+    if sh and not WINDOWS:
         kwargs['preexec_fn'] = os.setsid
     p = subprocess.Popen(__set_cmd(cmd, **kwargs), stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kwargs)
     try:
         out, err = p.communicate(timeout=to)
     except TimeoutExpired:
+        if sh and WINDOWS:  # there are no process groups like on Unix, hence kill the process tree of the shell
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True)
         p.terminate()
-        if sh:
+        if sh and not WINDOWS:
             os.killpg(os.getpgid(p.pid), signal.SIGTERM)
         out, err = p.communicate()
         if rr:
@@ -119,7 +122,11 @@ def execute_and_kill(cmd, patterns=None, **kwargs):
                     break
         if br:
             break
-    return out, err, p.poll()
+    try:
+        p.wait(1)  # the process can still be exiting while its outputs are already closed
+    except TimeoutExpired:
+        pass
+    return out, err, p.returncode
 
 
 def filter_bin(*binaries):
@@ -137,6 +144,11 @@ def filter_bin(*binaries):
     return l
 
 
+def _run_wrapped(f, *args, **kwargs):
+    """ Run the original function of a function decorated with process (in the new process). """
+    return f.__wrapped__(*args, **kwargs)
+
+
 def process(f):
     """ Decorator function for simply running the given function as a separate process.
 
@@ -144,7 +156,11 @@ def process(f):
     """
     @wraps(f)
     def _wrapper(*args, **kwargs):
-        p = multiprocessing.Process(target=f, args=args, kwargs=kwargs)
+        target = f
+        if multiprocessing.get_start_method() != "fork":
+            # the target is pickled by its name (e.g. on macOS and Windows), which refers to the decorated function
+            target, args = _run_wrapped, (_wrapper, ) + args
+        p = multiprocessing.Process(target=target, args=args, kwargs=kwargs)
         p.start()
         PROCESSES.append(p)
         return p

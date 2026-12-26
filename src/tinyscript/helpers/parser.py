@@ -22,10 +22,11 @@ def get_parsers(tool, logger=None, **kwargs):
         tool = Path(which(tool), expand=True)
     # copy the target tool to modify it so that its parser tree can be retrieved
     ntool = tool.copy(tmp.joinpath(f"_{tool.basename}.py"))
-    ntool.write_text(ntool.read_text().replace("if __name__ == '__main__':", f"{kwargs.pop('cond', '')}\ndef main():") \
-                                      .replace("if __name__ == \"__main__\":", "def main():") \
-                                      .replace("initialize(", "return parser\n    initialize(") \
-                                      .rstrip("\n") + "\n\nif __name__ == '__main__':\n    main()\n")
+    content = ntool.read_text(encoding="utf-8")
+    ntool.write_text(content.replace("if __name__ == '__main__':", f"{kwargs.pop('cond', '')}\ndef main():") \
+                            .replace("if __name__ == \"__main__\":", "def main():") \
+                            .replace("initialize(", "return parser\n    initialize(") \
+                            .rstrip("\n") + "\n\nif __name__ == '__main__':\n    main()\n", encoding="utf-8")
     ntool.chmod(0o755)
     # populate the real parser and add information arguments
     try:
@@ -33,7 +34,7 @@ def get_parsers(tool, logger=None, **kwargs):
     except Exception as e:
         if logger:
             logger.critical(f"Parser retrieval failed for tool: {tool.basename}")
-            logger.error(f"Source ({ntool}):\n{ntool.read_text()}")
+            logger.error(f"Source ({ntool}):\n{ntool.read_text(encoding='utf-8')}")
             logger.exception(e)
         from sys import exit
         exit(1)

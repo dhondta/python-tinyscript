@@ -69,11 +69,13 @@ def human_readable_size(size, precision=0, sep=" "):
 
 def is_admin():
     """ Check if the user running the script is admin. """
-    from os import geteuid
     lazy_load_module("ctypes")
     try:
-        return ctypes.windll.shell32.IsUserAnAdmin() != 0 if WINDOWS else geteuid() == 0
-    except AttributeError:
+        if WINDOWS:
+            return ctypes.windll.shell32.IsUserAnAdmin() != 0
+        from os import geteuid
+        return geteuid() == 0
+    except (AttributeError, ImportError):
         raise NotImplementedError("Admin check is not implemented for this operating system.")
 
 

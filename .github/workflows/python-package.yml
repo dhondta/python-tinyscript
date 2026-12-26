@@ -66,10 +66,11 @@ jobs:
       with:
         name: coverage-report
         path: coverage.xml
-  network:
-    # the network interfaces are read with functions that are specific to each operating system
+  other-platforms:
     needs: prepare
     runs-on: ${{ matrix.os }}
+    # a failure on Windows is reported, but blocks neither the workflow nor the release
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -86,10 +87,20 @@ jobs:
       uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
+    - name: Install system dependencies on macOS
+      if: runner.os == 'macOS'
+      run: brew install libmagic pandoc pango
+    - name: Install system dependencies on Windows
+      # the tests that need libmagic or Pango are skipped on Windows
+      if: runner.os == 'Windows'
+      run: |
+        choco install pandoc --yes --no-progress
+        echo 'C:\Program Files\Pandoc' >> "$GITHUB_PATH"
     - name: Install ${{ env.package }}
       run: |
         python -m pip install --upgrade pip
         python -m pip install pytest psutil
+        python -m pip install -r requirements.txt
         python -m pip install .
     - name: Show the network configuration
       # for comparing the output of the system's commands with Tinyscript's
@@ -97,9 +108,12 @@ jobs:
         if [ "$RUNNER_OS" = "Windows" ]; then ipconfig -all; else ifconfig; fi
         netstat -rn
         python -c "from tinyscript.helpers.data.types.netif import *; print(interfaces(True), gateways(), gateways(True), sep='\n')"
-    - name: Test the network interfaces with pytest
+    - name: Test ${{ env.package }} with pytest
       run: |
-        python -m pytest -v -rs tests/test_helpers_data_netif.py
+        # Python does not search the libraries of Homebrew by default ; macOS removes this variable when starting bash,
+        #  hence it cannot be set with "env"
+        if [ "$RUNNER_OS" = "macOS" ]; then export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib"; fi
+        python -m pytest -rs
   coverage:
     # only publish the badge for commits on main (not for pull requests)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -148,7 +162,7 @@ jobs:
       contents: read
       id-token: write  # for PyPI trusted publishing (OIDC)
     runs-on: ubuntu-latest
-    needs: [prepare, build, network]
+    needs: [prepare, build, other-platforms]
     env:
       package: ${{ needs.prepare.outputs.package }}
     steps:

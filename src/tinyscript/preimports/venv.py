@@ -20,6 +20,8 @@ __ORIGINAL_PATH        = os.environ['PATH']
 __ORIGINAL_SYSPATH     = sys.path[:]
 __ORIGINAL_SYSPREFIX   = sys.prefix
 __ORIGINAL_SYSRPREFIX  = getattr(sys, "real_prefix", None)
+# folder of the executables in a virtual environment
+__BIN_DIR = "Scripts" if WINDOWS else "bin"
 # package regex for parsing a line with [package]-[version] format
 PREGEX = re.compile(r"\s?([a-zA-Z\-_]+?)\-((?:\d+)(?:\.?[a-z]*\d+)+)")
 
@@ -34,7 +36,7 @@ def __activate(venv_dir):
     if not os.path.isdir(venv_dir):
         raise NotAVirtualEnv("Bad virtual environment")
     j = os.path.join
-    bin_dir = j(venv_dir, "bin")
+    bin_dir = j(venv_dir, __BIN_DIR)
     _ = __ORIGINAL_PATH.split(os.pathsep)
     os.environ["PATH"] = os.pathsep.join([bin_dir] + _)
     os.environ["VIRTUAL_ENV"] = venv_dir
@@ -184,7 +186,7 @@ def __pip_run(cmd, error=True):
     global pip_proc
     venv = __get_virtualenv(error)
     parse_command(cmd)
-    cmd = ["pip" if venv == "" else os.path.join(venv, "bin", "pip")] + cmd
+    cmd = ["pip" if venv == "" else os.path.join(venv, __BIN_DIR, "pip")] + cmd
     pip_proc = Popen(cmd, stdout=PIPE, stderr=PIPE, universal_newlines=True)
     for line in iter(pip_proc.stdout.readline, ""):
         yield line[:-1]

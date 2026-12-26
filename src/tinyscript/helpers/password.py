@@ -36,7 +36,7 @@ DEFAULT_POLICY = {
     'length':    (8, 40),
     'rules':     "lut",  # .lower(), .upper(), .title()
     'entropy':   32,
-    'wordlists': BAD_PASSWORDS_LISTS.get(platform.system().lower(), "default"),
+    'wordlists': BAD_PASSWORDS_LISTS.get(platform.system().lower(), BAD_PASSWORDS_LISTS['default']),
 }
 MASK_DESCRIPTIONS = {
     'd': "digits",

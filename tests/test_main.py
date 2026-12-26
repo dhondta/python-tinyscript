@@ -35,8 +35,10 @@ class TestTsm(TestCase):
         cls.server = HTTPServer(("127.0.0.1", 0), partial(_QuietHandler, directory=cls.www))
         Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.url = "http://127.0.0.1:%d/" % cls.server.server_port
-        cls.sources = join(cls.home, ".config", "tinyscript", "sources.conf")
-        cls.cache = join(cls.home, ".config", "tinyscript", "cache.json")
+        config = {'darwin': ["Library", "Application Support"], 'win32': ["AppData", "Local"]}
+        cls.config = join(cls.home, *config.get(sys.platform, [".config"]))
+        cls.sources = join(cls.config, "tinyscript", "sources.conf")
+        cls.cache = join(cls.config, "tinyscript", "cache.json")
 
     @classmethod
     def tearDownClass(cls):
@@ -45,12 +47,13 @@ class TestTsm(TestCase):
         cls.tmp.cleanup()
 
     def serve(self, name, content):
-        with open(join(self.www, name), 'w') as f:
+        with open(join(self.www, name), 'w', encoding="utf-8", newline="") as f:
             f.write(content)
         return self.url + name
 
     def tsm(self, *args, code=None, gnupghome=None, **environ):
-        env = dict(os.environ, HOME=self.home, PATH=join(self.home, ".bin") + os.pathsep + os.environ['PATH'])
+        env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, LOCALAPPDATA=self.config,
+                   PATH=join(self.home, ".bin") + os.pathsep + os.environ['PATH'])
         env.pop('GNUPGHOME', None)
         if gnupghome:
             env['GNUPGHOME'] = gnupghome

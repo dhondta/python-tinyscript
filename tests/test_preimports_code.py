@@ -1,6 +1,9 @@
 """Preimports code manipulation assets' tests.
 
 """
+from shutil import which
+from unittest import skipIf
+
 from tinyscript.preimports import code
 
 from utils import *
@@ -53,6 +56,7 @@ class TestPreimportsCode(TestCase):
         # this will trigger an error as the replacement has a bad format
         self.assertRaises(code.PatchError, code.replace, dummy1, "bad")    
 
+    @skipIf(WINDOWS and which("patch") is None, "the patch command is not installed")
     def test_function_patch(self):
         patch = "@@ -1,3 +1,3 @@\n def dummy4():\n-    x = 1\n+    x = 2\n     return x\n"
         self.assertEqual(dummy4(), 1)

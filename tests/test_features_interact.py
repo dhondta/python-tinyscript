@@ -19,6 +19,18 @@ class TestInteraction(TestCase):
         self.assertIn("InteractiveConsole", g)
         self.assertIn("RemoteInteractiveConsole", g)
 
+    def test_missing_readline(self):
+        # this module does not exist on Windows
+        from importlib.util import module_from_spec
+        spec = sys.modules['tinyscript.features.interact'].__spec__
+        module = module_from_spec(spec)
+        with mock_patch.dict("sys.modules", {'readline': None}):
+            spec.loader.exec_module(module)
+        self.assertIsNone(module.readline)
+        glob = {'args': args, 'logger': logger}
+        module.set_interact_items(glob)
+        self.assertIn("interact", glob)
+    
     def test_local_interaction(self):
         temp_stdout(self)
         temp_stdin(self, "\n")

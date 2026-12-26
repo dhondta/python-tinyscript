@@ -1,6 +1,7 @@
 """Path extension tests.
 
 """
+import os
 import py_compile
 from tempfile import gettempdir
 from unittest import mock, TestCase
@@ -55,7 +56,7 @@ class TestHelpersPath(TestCase):
         self.assertIsNone(FILE.append_lines("this is", "a test"))
         self.assertEqual(FILE.size, [19, 21][WINDOWS])  # take \r\n into account
         self.assertEqual(FILE.text, "1234\nthis is\na test")
-        self.assertEqual(FILE.bytes, b"1234\nthis is\na test")
+        self.assertEqual(FILE.bytes.replace(b"\r\n", b"\n"), b"1234\nthis is\na test")
         self.assertIsNone(FILE.reset())
         self.assertEqual(FILE.size, 0)
         self.assertIsNone(FILE.remove())
@@ -78,11 +79,27 @@ class TestHelpersPath(TestCase):
         FILE2.remove()
         self.assertFalse(FILE2.copy(FILE).is_file())
     
+    def test_path_environment_variable(self):
+        folder = PATH.joinpath("test")
+        with mock_patch.dict("os.environ", {'PATH': os.pathsep.join([str(TPATH2), str(folder)])}):
+            self.assertTrue(folder.is_in_path_env_var())
+            self.assertFalse(PATH.is_in_path_env_var())
+    
+    def test_windows_newlines(self):
+        path = PATH.joinpath("newlines.txt")
+        self.addCleanup(path.remove)
+        path.write_bytes(b"line 1\r\nline 2\r\n")
+        for windows, end in [(True, ""), (False, "\r")]:
+            lines = [f"line 1{end}", f"line 2{end}"]
+            with mock_patch("tinyscript.helpers.path.WINDOWS", windows):
+                self.assertEqual(list(path.read_lines(encoding="utf-8")), lines)
+                self.assertEqual(list(path.read_lines(encoding="utf-8", reverse=True)), lines[::-1])
+    
     def test_folder_extensions(self):
         self.assertEqual(str(PATH), str(Path(TEST).absolute()))
         self.assertEqual(Path(TEST).child, Path("."))
         self.assertEqual(SPATH.size, 4096)
-        self.assertEqual(PATH.size, [4096 + 4096 + 15, 8213][WINDOWS])  # PATH + SPATH + FILE
+        self.assertEqual(PATH.size, 4096 + 4096 + [15, 16][WINDOWS])  # PATH + SPATH + FILE
         self.assertTrue(PATH.choice(".txt", ".py", ".other").is_samepath(FILE))
         self.assertIsInstance(PATH.generate(), Path)
         self.assertEqual(list(PATH.iterfiles()), [FILE.absolute()])

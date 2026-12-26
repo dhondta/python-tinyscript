@@ -2,11 +2,14 @@
 
 """
 from tinyscript.report import *
+from tinyscript.report.report import check_pdf_support
 
 from utils import *
 
 
 FORMATS = ["csv", "html", "json", "md", "pdf", "rst", "xml", "yaml"]
+if WINDOWS and check_pdf_support():  # the libraries of WeasyPrint are not commonly installed on Windows
+    FORMATS.remove("pdf")
 
 
 class TestReport(TestCase):

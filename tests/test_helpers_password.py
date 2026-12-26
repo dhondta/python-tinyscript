@@ -41,4 +41,12 @@ class TestHelpersPassword(TestCase):
             self.assertRaises(ValueError, getrepass, pattern=r"[a-z]+\d+")
         with mock_patch("getpass.getpass", return_value="test1"):
             self.assertEqual(getrepass(pattern=r"[a-z]+\d+"), "test1")
-
+    
+    def test_default_policy_on_any_platform(self):
+        from importlib.util import module_from_spec
+        spec = sys.modules['tinyscript.helpers.password'].__spec__
+        for system in ["Darwin", "Linux", "Windows"]:
+            module = module_from_spec(spec)
+            with mock_patch("platform.system", return_value=system):
+                spec.loader.exec_module(module)
+            self.assertIsInstance(module.DEFAULT_POLICY['wordlists'], dict)

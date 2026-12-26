@@ -5,6 +5,7 @@ from tinyscript import *
 from tinyscript.parser import *
 import atexit
 from tinyscript.parser import _make_report, _save_config, ProxyArgumentParser
+from tinyscript.report.report import check_pdf_support
 
 from utils import *
 
@@ -12,6 +13,8 @@ from utils import *
 for k, v in FIXTURES.items():
     globals()[k] = v
 
+# the libraries of WeasyPrint are not commonly installed on Windows ; HTML is then the default
+FORMATS = ["md", "html" if WINDOWS and check_pdf_support() else "pdf"]
 INI = tmpf(ext="ini")
 INI_CONF = """[main]
 arg1 = test
@@ -235,7 +238,7 @@ class TestParser(TestCase):
         temp_stdout(self)
         sys.argv[1:] = []
         initialize(report_func=lambda: (Title("Test"), ))
-        self.assertEqual(args.output, "pdf")
+        self.assertEqual(args.output, FORMATS[-1])
         self.assertIs(args.title, None)
         self.assertIs(args.css, None)
         self.assertEqual(args.theme, "default")
@@ -244,8 +247,8 @@ class TestParser(TestCase):
     def test_report_without_weasyprint(self):
         global parser
         temp_stdout(self)
-        from tinyscript.report.report import check_pdf_support
-        self.assertIsNone(check_pdf_support())
+        if "pdf" in FORMATS:
+            self.assertIsNone(check_pdf_support())
         with mock_patch.dict("sys.modules", {'weasyprint': None}):
             self.assertIn("WeasyPrint", check_pdf_support())
             # default format: use HTML instead
@@ -315,6 +318,14 @@ class TestParser(TestCase):
         self.assertNotIn("_command", ini)
         remove(INI)
     
+    def test_requirements_do_not_affect_setuptools(self):
+        # forcing the standard distutils breaks setuptools from Python 3.12
+        with mock_patch.dict("os.environ"):
+            os.environ.pop("SETUPTOOLS_USE_DISTUTILS", None)
+            sys.argv[1:] = []
+            initialize()
+            self.assertNotIn("SETUPTOOLS_USE_DISTUTILS", os.environ)
+    
     def test_single_exit_handler(self):
         sys.argv[1:] = []
         handlers = []
@@ -329,7 +340,7 @@ class TestParser(TestCase):
         global parser
         temp_stdout(self)
         report = tmpf("report", "")[:-1]
-        for fmt in ["md", "pdf"]:
+        for fmt in FORMATS:
             parser = proxy_parser  # initialize(...) replaces the proxy parser with the real one
             sys.argv[1:] = ["--output", fmt, "--filename", report, "--title", "Test"]
             initialize(report_func=lambda: (Title("Test"), Text("test")))

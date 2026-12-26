@@ -1,12 +1,13 @@
 """Execution functions' tests.
 
 """
+from time import monotonic
 from tinyscript import logging, shutil
-from tinyscript.helpers.constants import LINUX
+from tinyscript.helpers.constants import WINDOWS
 from tinyscript.helpers.fexec import *
 from tinyscript.helpers.path import Path, TempPath
 
-from utils import remove, TestCase
+from utils import sys, TestCase
 
 
 logger = logging.getLogger("test-exec-log")
@@ -21,6 +22,12 @@ def f1():
     pass
 
 
+@process
+def f3(path, content=""):
+    with open(path, 'w') as f:
+        f.write(content)
+
+
 @thread
 def f2():
     pass
@@ -31,7 +38,7 @@ class TestHelpersFexec(TestCase):
     def setUpClass(cls):
         global SH, TPATH
         TPATH = TempPath(prefix="tinyscript-test_", length=8)
-        if LINUX:
+        if not WINDOWS:
             SH = TPATH.joinpath("test.sh")
             SH.write_text(TEST_SH)
     
@@ -40,7 +47,7 @@ class TestHelpersFexec(TestCase):
         TPATH.remove()
     
     def test_execution_functions(self):
-        if LINUX:
+        if not WINDOWS:
             self.assertIsNotNone(execute("id"))
             self.assertIsNotNone(execute("sleep 10", timeout=1))
             self.assertIsNotNone(execute("sleep 10", shell=True, timeout=1))
@@ -61,4 +68,27 @@ class TestHelpersFexec(TestCase):
         self.assertIsNone(processes_clean())
         self.assertIsNone(threads_clean())
         self.assertEqual(apply([lambda x: x+1, lambda x: x+2], (1, )), [2, 3])
+    
+    def test_execution_on_any_platform(self):
+        python = f'"{sys.executable}" -c '
+        for kw in [{}, {'shell': True}]:
+            out, err, retc = execute(python + '"print(1234)"', returncode=True, **kw)
+            self.assertEqual((out.strip(), retc), (b"1234", 0))
+            start = monotonic()
+            self.assertIsNotNone(execute(python + '"import time; time.sleep(30)"', timeout=1, **kw))
+            self.assertLess(monotonic() - start, 20)
+        out, _, retc = execute_and_kill([sys.executable, "-c", "print(1234)"])
+        self.assertEqual((out.strip(), retc), (b"1234", 0))
+    
+    def test_process_with_spawn(self):
+        # this is the default start method on macOS and Windows
+        import multiprocessing
+        method, path = multiprocessing.get_start_method(), str(TPATH.joinpath("spawned.txt"))
+        multiprocessing.set_start_method("spawn", force=True)
+        self.addCleanup(multiprocessing.set_start_method, method, force=True)
+        p = f3(path, content="test")
+        processes_clean()
+        self.assertEqual(p.exitcode, 0)
+        with open(path) as f:
+            self.assertEqual(f.read(), "test")
 

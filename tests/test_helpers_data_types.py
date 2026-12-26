@@ -8,6 +8,16 @@ from tinyscript.helpers.data.types.netif import gateways, interfaces
 from utils import *
 
 
+def _has_libmagic():
+    """ Only accept a missing libmagic on Windows, where it is not commonly installed. """
+    try:
+        return bool(magic(__file__))
+    except (ImportError, OSError):
+        if WINDOWS:
+            return False
+        raise
+
+
 class TestHelpersDataTypes(TestCase):
     def setUp(self):
         global CFNAME, TF, TFNE
@@ -37,18 +47,19 @@ class TestHelpersDataTypes(TestCase):
         self.assertRaises(ValueError, file_does_not_exist, l1[0])
         self.assertRaises(ValueError, file_exists, l3[0])
         self.assertRaises(ValueError, file_exists, TF)
-        self.assertEqual(file_mimetype("empty")(l1[0]), l1[0])
-        self.assertRaises(ValueError, file_mimetype("text/plain"), l1[0])
-        self.assertEqual(file_type("empty")(l1[0]), l1[0])
-        self.assertRaises(ValueError, file_type("ASCII text"), l1[0])
-        self.assertEqual(file_mimetype("text/plain")(l1[1]), l1[1])
-        self.assertEqual(file_type("ASCII text")(l1[1]), l1[1])
+        if _has_libmagic():
+            self.assertEqual(file_mimetype("empty")(l1[0]), l1[0])
+            self.assertRaises(ValueError, file_mimetype("text/plain"), l1[0])
+            self.assertEqual(file_type("empty")(l1[0]), l1[0])
+            self.assertRaises(ValueError, file_type("ASCII text"), l1[0])
+            self.assertEqual(file_mimetype("text/plain")(l1[1]), l1[1])
+            self.assertEqual(file_type("ASCII text")(l1[1]), l1[1])
+            self.assertEqual(files_type("empty")([l1[0]]), [l1[0]])
+            self.assertRaises(ValueError, files_type("empty"), l1)
         self.assertEqual(files_list(l1), l1)
         self.assertRaises(ValueError, files_list, l2)
         self.assertEqual(files_filtered_list(l2), [l2[0]])
         self.assertRaises(ValueError, files_filtered_list, l3)
-        self.assertEqual(files_type("empty")([l1[0]]), [l1[0]])
-        self.assertRaises(ValueError, files_type("empty"), l1)
         self.assertEqual(folder_exists(TF), TF)
         self.assertRaises(ValueError, folder_does_not_exist, TF)
         self.assertRaises(ValueError, folder_exists, TFNE)
@@ -61,6 +72,8 @@ class TestHelpersDataTypes(TestCase):
         self.assertRaises(ValueError, file_mode, "BAD")
 
     def test_file_type_identification(self):
+        if not _has_libmagic():
+            self.skipTest("libmagic is not installed")
         with open("test-magic.txt", 'w') as f:
             f.write("test")
         self.assertEqual(magic("test-magic.txt", mime=True), "text/plain")

@@ -4,6 +4,7 @@
 import subprocess
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
+from unittest import skipIf
 from urllib.parse import parse_qs, quote, urlparse
 from urllib.request import urlopen
 
@@ -118,6 +119,7 @@ class TestHelpersShell(TestCase):
         self.assertRaises(ValueError, PseudoShell, "not a function")
         self.assertRaises(ValueError, PseudoShell, print, "not a function")
 
+    @skipIf(WINDOWS, "readline is not available on Windows")
     def test_pseudoshell_readline(self):
         hist = Path(tmpf("history", "txt"))
         self.addCleanup(remove, str(hist))

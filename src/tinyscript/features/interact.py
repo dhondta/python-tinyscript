@@ -1,10 +1,14 @@
 """Module for defining interactive mode logic.
 
 """
-import readline
 import socket
 import sys
 from code import compile_command, interact as base_interact, InteractiveConsole as BaseInteractiveConsole
+
+try:  # when loaded, it also enables line editing with the built-in input function
+    import readline
+except ImportError:  # not available on Windows
+    readline = None
 
 
 __all__ = ["set_interact_items"]
@@ -17,7 +21,7 @@ def set_interact_items(glob):
     """
     a, l = glob['args'], glob['logger']
     enabled = getattr(a, a._collisions.get("interact") or "interact", False)
-    if enabled:
+    if enabled and readline:
         readline.parse_and_bind('tab: complete')
 
     # InteractiveConsole as defined in the code module, but handling a banner using the logging of tinyscript

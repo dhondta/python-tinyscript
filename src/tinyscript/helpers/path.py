@@ -239,7 +239,7 @@ class Path(BasePath):
     def is_in_path_env_var(self):
         """ Check if the current path is in the PATH environment variable. """
         return (self.dirname if self.is_file() else self).expanduser().absolute() in \
-               [Path(p, expand=True) for p in os.environ['PATH'].split(":")]
+               [Path(p, expand=True) for p in os.environ['PATH'].split(os.pathsep)]
     
     def is_hidden(self):
         """ Check if the current path is hidden. """
@@ -305,7 +305,9 @@ class Path(BasePath):
     
     def read_lines(self, encoding=None, errors=None, reverse=False, blocksize=16):
         """ Extra method for reading a file as lines. """
-        dec = lambda l: l if encoding is None else l.decode(encoding=encoding, errors=errors or "strict")
+        def dec(l):
+            l = l.rstrip(b"\r") if WINDOWS else l
+            return l if encoding is None else l.decode(encoding=encoding, errors=errors or "strict")
         with self.open('rb') as f:
             if reverse:
                 buff, first, pos = b"", True, blocksize

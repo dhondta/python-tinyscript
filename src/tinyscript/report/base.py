@@ -33,7 +33,7 @@ def output(f):
             else:
                 i = 2
             filename = "{}-{}".format(name, i) + ext
-        with open(filename, 'w') as out:
+        with open(filename, 'w', encoding="utf-8") as out:
             out.write(r)
     return _wrapper
 
