@@ -78,9 +78,9 @@ On Windows, `gpg` and `patch` are provided with [Git for Windows](https://gitfor
 
 ```console
 $ python -c "from tinyscript import *; print(ts.__version__)"
-2.0.0
+2.0.1
 $ tsm --version
-2.0.0
+2.0.1
 ```
 
 The exact version numbers depend on the release you installed.

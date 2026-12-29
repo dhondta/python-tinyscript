@@ -4,7 +4,7 @@
 
 ```console
 $ tsm --help
-Tiny Scripts Manager 2.0.0
+Tiny Scripts Manager 2.0.1
 [...]
 
 usage: tsm [-h] [--help] [--version] [-v]
