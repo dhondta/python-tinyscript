@@ -81,3 +81,32 @@ class TestNotify(TestCase):
         self.assertEqual(icons, [icons[0], icons[0], "", ""])
         with open(icons[0], 'rb') as f:
             self.assertEqual(f.read(8), b"\0\0\1\0\1\0\x20\x20")  # ICO format, with one image of 32x32 pixels
+    
+    def test_send_mail(self):
+        from email import message_from_string
+        from unittest.mock import MagicMock
+        module, path = sys.modules['tinyscript.helpers.notify'], sys.modules['tinyscript.features.notify'].__file__
+        path = join(dirname(path), "warning.png")
+        # simulate that the submodules of email were not imported yet, so that send_mail has to import them itself
+        names = ["email.encoders", "email.mime", "email.mime.base", "email.mime.multipart", "email.mime.text"]
+        import email
+        smtp = MagicMock()  # given explicitly, as mock_patch would take the lazily loaded module for an async object
+        with mock_patch.dict(sys.modules), mock_patch.dict(vars(email)), mock_patch.object(module, "smtplib", smtp):
+            for name in names:
+                sys.modules.pop(name, None)
+            for name in ["encoders", "mime"]:
+                vars(email).pop(name, None)
+            module.send_mail("me@gmail.com", "you@example.com", "subject", "body", path, auth=("me@gmail.com", "pswd"))
+        smtp.SMTP.assert_called_once_with("smtp.gmail.com", 587)
+        session = smtp.SMTP.return_value
+        session.starttls.assert_called_once_with()
+        session.login.assert_called_once_with("me@gmail.com", "pswd")
+        sender, recipient, content = session.sendmail.call_args[0]
+        self.assertEqual((sender, recipient), ("me@gmail.com", "you@example.com"))
+        message = message_from_string(content)
+        self.assertEqual(message['Subject'], "subject")
+        body, attachment = message.get_payload()
+        self.assertEqual(body.get_payload(), "body")
+        self.assertEqual((attachment.get_content_type(), attachment.get_filename()), ("image/png", "warning.png"))
+        with open(path, 'rb') as f:
+            self.assertEqual(attachment.get_payload(decode=True), f.read())

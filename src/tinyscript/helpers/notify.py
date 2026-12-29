@@ -87,7 +87,11 @@ def send_mail(from_mail, to_mail, subject, body, *attachments, **kwargs):
     :param attachments: list of paths to files to be attached
     :param kwargs:      other email parameters (i.e. server, security, auth)
     """
-    import email.mime
+    # the submodules must be imported explicitly, as importing email.mime does not load them
+    import email.encoders
+    import email.mime.base
+    import email.mime.multipart
+    import email.mime.text
     ctype = kwargs.get('content_type', "plain")
     srv = kwargs.get('server')
     auth = kwargs.get('auth')
@@ -127,7 +131,7 @@ def send_mail(from_mail, to_mail, subject, body, *attachments, **kwargs):
             else:
                 submsg = email.mime.base.MIMEBase(maintype, subtype)
                 submsg.set_payload(f.read())
-                encoders.encode_base64(submsg)
+                email.encoders.encode_base64(submsg)
         submsg.add_header('Content-Disposition', 'attachment', filename=os.path.basename(path))
         msg.attach(submsg)
     # send the email
